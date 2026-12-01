@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getUsuario } from "@/lib/supabase/server";
 import { NavegacionMovil, Sidebar, type Seccion } from "@/components/sidebar";
 
 /**
@@ -18,10 +18,7 @@ export async function AppShell({
   ancho?: "normal" | "completo";
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUsuario();
 
   return (
     <div className="flex min-h-screen w-full flex-col md:flex-row">

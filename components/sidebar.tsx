@@ -47,9 +47,10 @@ export function Sidebar({ active, email }: { active: Seccion; email: string | nu
 
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-2 text-sm">
         {NAV.map((item) => (
-          <a
+          <Link
             key={item.href}
             href={item.href}
+            prefetch={false}
             title={colapsado ? item.label : undefined}
             className={
               "flex items-center gap-3 rounded-lg px-3 py-2 transition-colors " +
@@ -62,7 +63,7 @@ export function Sidebar({ active, email }: { active: Seccion; email: string | nu
           >
             <item.icon className="h-5 w-5 shrink-0" />
             {!colapsado && item.label}
-          </a>
+          </Link>
         ))}
       </nav>
 
@@ -72,8 +73,9 @@ export function Sidebar({ active, email }: { active: Seccion; email: string | nu
             {email}
           </p>
         )}
-        <a
+        <Link
           href="/configuracion"
+          prefetch={false}
           title={colapsado ? "Configuración" : undefined}
           className={
             "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors " +
@@ -85,7 +87,7 @@ export function Sidebar({ active, email }: { active: Seccion; email: string | nu
         >
           <IconConfiguracion className="h-5 w-5 shrink-0" />
           {!colapsado && "Configuración"}
-        </a>
+        </Link>
         <form action={cerrarSesion}>
           <SubmitButton
             title={colapsado ? "Cerrar sesión" : undefined}
@@ -119,8 +121,9 @@ export function NavegacionMovil({ active }: { active: Seccion }) {
           enredado
         </Link>
         <div className="flex items-center gap-1">
-          <a
+          <Link
             href="/configuracion"
+            prefetch={false}
             aria-label="Configuración"
             className={
               "rounded-full p-2 transition-colors " +
@@ -128,7 +131,7 @@ export function NavegacionMovil({ active }: { active: Seccion }) {
             }
           >
             <IconConfiguracion className="h-5 w-5" />
-          </a>
+          </Link>
           <form action={cerrarSesion}>
             <SubmitButton
               aria-label="Cerrar sesión"
@@ -147,9 +150,10 @@ export function NavegacionMovil({ active }: { active: Seccion }) {
         {NAV.map((item) => {
           const activo = item.seccion === active;
           return (
-            <a
+            <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
               aria-current={activo ? "page" : undefined}
               className={
                 "flex flex-col items-center gap-0.5 py-2 text-[11px] transition-colors " +
@@ -160,7 +164,7 @@ export function NavegacionMovil({ active }: { active: Seccion }) {
                 <item.icon className="h-5 w-5" />
               </span>
               {item.label}
-            </a>
+            </Link>
           );
         })}
       </nav>

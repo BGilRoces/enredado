@@ -1,6 +1,6 @@
 import { EstadoCuenta, EstadoPublicacion } from "@prisma/client";
 import { ESTADOS_LISTOS_PARA_PROGRAMAR } from "@/components/etiqueta-estado-idea";
-import { createClient } from "@/lib/supabase/server";
+import { getUsuario } from "@/lib/supabase/server";
 import { prisma } from "@/lib/db/prisma";
 import { nombresCuentasIdea, whereCuentasIdea } from "@/lib/ideas/cuentas-de-idea";
 import { formatearFechaHora } from "@/lib/zona-horaria";
@@ -14,10 +14,7 @@ import { descartarAlertaCuenta, descartarAlertaPublicacion } from "@/app/actions
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUsuario();
   const cuentaIdPermitida = await obtenerCuentaIdPermitida();
   const filtroCuenta = cuentaIdPermitida ? { cuentaId: cuentaIdPermitida } : {};
 

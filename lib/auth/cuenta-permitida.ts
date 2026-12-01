@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getUsuario } from "@/lib/supabase/server";
 
 /**
  * `app_metadata.cuentaId`, seteado a mano en Supabase Studio al crear un
@@ -6,10 +6,7 @@ import { createClient } from "@/lib/supabase/server";
  * una única Cuenta. Ausente = sin restricción (dueño del panel, ve todas).
  */
 export async function obtenerCuentaIdPermitida(): Promise<string | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUsuario();
   const cuentaId = user?.app_metadata?.cuentaId;
   return typeof cuentaId === "string" ? cuentaId : null;
 }
