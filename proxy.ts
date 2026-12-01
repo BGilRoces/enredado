@@ -3,7 +3,20 @@ import { NextResponse, type NextRequest } from "next/server";
 import { APP_SLUG } from "@/lib/app-config";
 import { decideAuthRedirect, isSelfAuthenticated } from "@/lib/auth/decide-redirect";
 
+/**
+ * Mide cuánto tarda el proxy (sobre todo el round-trip a Supabase Auth) y lo
+ * deja en el log del contenedor, para diagnosticar navegación lenta: si el
+ * click llega al servidor y cuánto tarda. Es un panel de pocos usuarios, así
+ * que el volumen de log es chico.
+ */
 export async function proxy(request: NextRequest) {
+  const inicio = Date.now();
+  const respuesta = await decidir(request);
+  console.log(`[proxy] ${request.method} ${request.nextUrl.pathname} ${Date.now() - inicio}ms`);
+  return respuesta;
+}
+
+async function decidir(request: NextRequest) {
   // El servidor MCP valida su propio token (ADR-0017): no gastar un round-trip
   // a Supabase Auth en cada request para una sesión que no usa.
   if (isSelfAuthenticated(request.nextUrl.pathname)) {
