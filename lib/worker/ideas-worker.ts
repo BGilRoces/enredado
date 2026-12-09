@@ -21,11 +21,12 @@ export async function tick(): Promise<void> {
   corriendo = true;
   try {
     const candidatas = await prisma.idea.findMany({
-      where: { estado: EstadoIdea.enDrive, publicaciones: { none: {} }, programadaPara: { not: null } },
+      where: { estado: EstadoIdea.enDrive, publicarDesdePanel: true, publicaciones: { none: {} }, programadaPara: { not: null } },
       select: {
         id: true,
         estado: true,
         programadaPara: true,
+        publicarDesdePanel: true,
         driveFileId: true,
         _count: { select: { archivos: true, publicaciones: true } },
       },
@@ -40,6 +41,7 @@ export async function tick(): Promise<void> {
         driveFileId: idea.driveFileId,
         tieneArchivos: idea._count.archivos > 0,
         yaPromocionada: idea._count.publicaciones > 0,
+        publicarDesdePanel: idea.publicarDesdePanel,
       }))
     );
     if (promovibles.length === 0) return;

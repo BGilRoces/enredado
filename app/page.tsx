@@ -44,6 +44,7 @@ export default async function DashboardPage() {
       estado: { in: ESTADOS_LISTOS_PARA_PROGRAMAR },
       programadaPara: { not: null },
       programadaEnIgEl: null,
+      publicarDesdePanel: false,
       publicadaEl: null,
       ...whereCuentasIdea(cuentaIdPermitida ? [cuentaIdPermitida] : null),
     },

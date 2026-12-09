@@ -10,6 +10,7 @@ import { parsearDriveFolderId, parsearDriveLink } from "@/lib/ideas/parsear-driv
 import { mintDriveAccessToken } from "@/lib/drive-oauth/mint-access-token";
 import { listarArchivosDeCarpeta } from "@/lib/drive/listar-carpeta";
 import { mensajeDeError } from "@/lib/mensaje-de-error";
+import { tick as tickIdeasWorker } from "@/lib/worker/ideas-worker";
 
 type IdeaConPublicaciones = Idea & { publicaciones: Pick<Publicacion, "id" | "estado">[] };
 
@@ -313,6 +314,57 @@ export async function marcarProgramadaEnIg(id: string, programada: boolean): Pro
   await prisma.idea.update({ where: { id }, data: { programadaEnIgEl: programada ? new Date() : null } });
   revalidarIdeas();
   revalidatePath("/");
+}
+
+/**
+ * Elige cómo sale la Idea (ADR-0022): `true` = el panel la publica solo, vía
+ * API y SIN audio de la biblioteca; `false` = se programa a mano en la app de
+ * Instagram (con audio). Por defecto es false.
+ */
+export async function cambiarPublicarDesdePanel(id: string, desdePanel: boolean): Promise<void> {
+  const idea = await obtenerIdeaOTirar(id);
+  asegurarNoPromocionada(idea);
+  if (desdePanel && idea.estado !== EstadoIdea.enDrive) {
+    throw new Error('Para publicarla desde el panel tiene que estar "En Drive" (con el link del archivo).');
+  }
+  if (!desdePanel && idea.publicaciones.some((p) => p.estado === EstadoPublicacion.pendiente || p.estado === EstadoPublicacion.publicando)) {
+    throw new Error("Ya se está publicando: esperá a que termine o cancelala antes de pasarla a manual.");
+  }
+  await prisma.idea.update({ where: { id }, data: { publicarDesdePanel: desdePanel, ...(desdePanel && { programadaEnIgEl: null }) } });
+  revalidarIdeas();
+  revalidatePath("/");
+}
+
+/**
+ * "Publicar ahora" (ADR-0022): pone la fecha en este momento y le pide al
+ * worker de Ideas que la promueva ya, sin esperar su intervalo. No espera a que
+ * Instagram termine de procesar el video (puede tardar minutos): el estado se ve
+ * en la propia Idea. Si un intento anterior falló, se desvincula para reintentar.
+ */
+export async function publicarIdeaAhora(id: string): Promise<void> {
+  const idea = await obtenerIdeaOTirar(id);
+  asegurarNoPromocionada(idea);
+  if (!idea.publicarDesdePanel) throw new Error("Primero marcala para publicarse desde el panel.");
+  if (idea.estado !== EstadoIdea.enDrive) throw new Error('Tiene que estar "En Drive" para publicarse.');
+  if (idea.publicaciones.some((p) => p.estado === EstadoPublicacion.pendiente || p.estado === EstadoPublicacion.publicando)) {
+    throw new Error("Ya se está publicando.");
+  }
+  const cuenta = await prisma.cuenta.findUnique({ where: { id: idea.cuentaId } });
+  if (cuenta?.estado !== "conectada") {
+    throw new Error("La Cuenta de Instagram no está conectada: reconectala en Cuentas antes de publicar.");
+  }
+
+  await prisma.$transaction([
+    // Los intentos fallidos o cancelados quedan en el historial, pero desvinculados para poder reintentar.
+    prisma.publicacion.updateMany({
+      where: { ideaId: id, estado: { in: [EstadoPublicacion.fallida, EstadoPublicacion.cancelada] } },
+      data: { ideaId: null },
+    }),
+    prisma.idea.update({ where: { id }, data: { programadaPara: new Date() } }),
+  ]);
+  revalidarIdeas();
+  revalidatePath("/");
+  void tickIdeasWorker().catch((error) => console.error("[publicar-ahora] tick falló:", error));
 }
 
 /**

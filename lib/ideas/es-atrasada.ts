@@ -7,6 +7,8 @@ export interface IdeaAtrasable {
   yaPromocionada: boolean;
   programadaEnIgEl: Date | null;
   publicadaEl?: Date | null;
+  /** Se publica sola desde el panel (ADR-0022): no hay nada que programar a mano. */
+  publicarDesdePanel?: boolean;
 }
 
 /**
@@ -20,5 +22,6 @@ export function esAtrasada(ahora: Date, idea: IdeaAtrasable): boolean {
   if (!idea.programadaPara) return false;
   if (idea.yaPromocionada || idea.publicadaEl) return false;
   if (idea.programadaEnIgEl) return false;
+  if (idea.publicarDesdePanel) return false;
   return idea.programadaPara <= ahora;
 }

@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { asegurarAccesoACuenta } from "@/lib/auth/cuenta-permitida";
 import { admiteInstrucciones, type AccionVideo } from "@/lib/edicion/dominio";
 import { resolverExportEnDrive } from "@/lib/edicion/drive-export";
 import { aplicarAccion } from "@/lib/edicion/servicio";
+import { crearIdea, marcarEnDrive } from "@/app/ideas/actions";
 
 function revalidar() {
   revalidatePath("/edicion");
@@ -66,4 +68,24 @@ export async function guardarConfigEdicion(formData: FormData) {
   const datos = { rutaLocal, skill, driveRaizId: texto(formData, "driveRaizId"), recetaExtra: texto(formData, "recetaExtra") };
   await prisma.configEdicion.upsert({ where: { cuentaId }, create: { cuentaId, ...datos }, update: datos });
   revalidar();
+}
+
+/**
+ * Convierte un video ya exportado en una Idea "En Drive" marcada para publicarse
+ * desde el panel (ADR-0022) y lleva al detalle para ponerle caption y fecha.
+ * Hace falta que el export ya esté resuelto en Drive (botón "Ver el video").
+ */
+export async function crearIdeaDesdeVideo(formData: FormData) {
+  const video = await videoConAcceso(String(formData.get("id")));
+  if (!video.exportDriveFileId) throw new Error('Primero tocá "Ver el video" para que se encuentre el export en Drive.');
+  if (video.estado !== "paraRevisar" && video.estado !== "aprobado" && video.estado !== "listo") {
+    throw new Error("El video todavía no está editado.");
+  }
+  // Un clic repetido no duplica la Idea: si ya existe una con ese archivo, se va a esa.
+  const existente = await prisma.idea.findFirst({ where: { cuentaId: video.cuentaId, driveFileId: video.exportDriveFileId } });
+  if (existente) redirect(`/ideas/${existente.id}`);
+  const ideaId = await crearIdea({ cuentaId: video.cuentaId, titulo: video.nombre, tipo: "reel" });
+  await marcarEnDrive(ideaId, `https://drive.google.com/file/d/${video.exportDriveFileId}/view`);
+  await prisma.idea.update({ where: { id: ideaId }, data: { publicarDesdePanel: true } });
+  redirect(`/ideas/${ideaId}`);
 }

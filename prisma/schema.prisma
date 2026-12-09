@@ -213,6 +213,10 @@ model Idea {
   // Nombre del audio de la biblioteca de IG a usar al programarla en la app
   // (la API oficial no deja elegirlo, por eso la programación es manual).
   audio            String?
+  // Con valor true el panel la publica solo (vía API, SIN audio de la biblioteca)
+  // a la hora programada o con "Publicar ahora". Por defecto false: se programa
+  // a mano en la app de Instagram (ver ADR-0020 y ADR-0022).
+  publicarDesdePanel Boolean       @default(false)
   // Se completan recién al promocionar (ver ADR-0013) — de ahí en más el
   // estado real de publicación se lee de estas Publicaciones vinculadas, no
   // del `estado` de arriba. Puede ser más de una: una Idea con carpeta de

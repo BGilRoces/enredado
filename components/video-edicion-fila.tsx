@@ -1,5 +1,5 @@
 import type { EstadoVideo, VideoEdicion } from "@prisma/client";
-import { accionVideo, buscarExportEnDrive, guardarInstrucciones } from "@/app/edicion/actions";
+import { accionVideo, buscarExportEnDrive, crearIdeaDesdeVideo, guardarInstrucciones } from "@/app/edicion/actions";
 import { SubmitButton } from "@/components/submit-button";
 import { urlVisorDrive } from "@/lib/edicion/drive-export";
 import { admiteInstrucciones } from "@/lib/edicion/dominio";
@@ -67,6 +67,14 @@ export function VideoEdicionFila({ video, abierto = false }: { video: VideoEdici
                   allow="autoplay"
                   className="aspect-[9/16] max-h-[70vh] w-full max-w-sm rounded-lg border border-zinc-200 bg-zinc-50"
                 />
+              ) : null}
+              {video.exportDriveFileId ? (
+                <form action={crearIdeaDesdeVideo}>
+                  <input type="hidden" name="id" value={video.id} />
+                  <SubmitButton className={BOTON_SECUNDARIO} pendingText="Creando…">
+                    Publicar o programar desde el panel
+                  </SubmitButton>
+                </form>
               ) : (
                 <form action={buscarExportEnDrive} className="flex items-center gap-3">
                   <input type="hidden" name="id" value={video.id} />
