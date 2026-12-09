@@ -84,7 +84,7 @@ export default async function EdicionPage({
 
           {videos.length === 0 && cuenta.configEdicion && (
             <p className="text-sm text-zinc-500">
-              No hay videos. Dejá un crudo en <code>Crudos/Para editar</code> (o una carpeta: todos sus archivos se juntan en un solo video) y aparece acá en un minuto.
+              No hay videos. Dejá un crudo en <code>Crudos/Para editar</code> (o una carpeta: todos sus archivos se juntan en un solo video), o un video ya terminado en <code>Terminados/Para variantes</code> para que le saque versiones. Aparece acá en un minuto.
             </p>
           )}
 

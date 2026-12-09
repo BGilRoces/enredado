@@ -335,6 +335,18 @@ export async function cambiarPublicarDesdePanel(id: string, desdePanel: boolean)
   revalidatePath("/");
 }
 
+/** Marca (o desmarca) que la Idea salga como reel de prueba (ADR-0023). Solo aplica a Reels que se publican desde el panel. */
+export async function cambiarReelDePrueba(id: string, reelDePrueba: boolean): Promise<void> {
+  const idea = await obtenerIdeaOTirar(id);
+  asegurarNoPromocionada(idea);
+  if (reelDePrueba && idea.tipo !== TipoPublicacion.reel) throw new Error("Solo un Reel puede ser un reel de prueba.");
+  if (idea.publicaciones.some((p) => p.estado === EstadoPublicacion.pendiente || p.estado === EstadoPublicacion.publicando)) {
+    throw new Error("Ya se está publicando: esperá a que termine para cambiarlo.");
+  }
+  await prisma.idea.update({ where: { id }, data: { reelDePrueba } });
+  revalidarIdeas();
+}
+
 /**
  * "Publicar ahora" (ADR-0022): pone la fecha en este momento y le pide al
  * worker de Ideas que la promueva ya, sin esperar su intervalo. No espera a que

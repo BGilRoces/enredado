@@ -1,11 +1,13 @@
 import { z } from "zod";
-import { aplicarAccion, TransicionInvalida } from "@/lib/edicion/servicio";
+import { aplicarAccion, registrarVariantes, TransicionInvalida } from "@/lib/edicion/servicio";
 import { rechazarSiNoEsWorker } from "@/lib/edicion/worker-http";
 
 export const dynamic = "force-dynamic";
 
 const Cuerpo = z.object({
-  accion: z.enum(["empezar", "terminar", "fallar", "confirmarMovido"]),
+  accion: z.enum(["empezar", "terminar", "variantesListas", "fallar", "confirmarMovido"]),
+  // Con "variantesListas": nombres de los archivos de las versiones generadas.
+  versiones: z.array(z.string().min(1)).min(1).max(20).optional(),
   exportNombre: z.string().min(1).optional(),
   error: z.string().max(2000).optional(),
 });
@@ -23,6 +25,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/worker/vide
 
   const { id } = await ctx.params;
   try {
+    if (parsed.data.accion === "variantesListas") {
+      if (!parsed.data.versiones) return Response.json({ error: "Faltan las versiones" }, { status: 400 });
+      await registrarVariantes(id, parsed.data.versiones);
+      return Response.json({ id, estado: "listo" });
+    }
     const video = await aplicarAccion(id, parsed.data.accion, { exportNombre: parsed.data.exportNombre, error: parsed.data.error });
     return Response.json({ id: video.id, estado: video.estado });
   } catch (e) {

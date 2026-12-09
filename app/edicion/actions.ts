@@ -40,6 +40,9 @@ export async function accionVideo(formData: FormData) {
   if (!["mandarAEditar", "aprobar", "rehacer", "reintentar", "descartar"].includes(accion)) {
     throw new Error("Acción no permitida desde el panel.");
   }
+  if (video.tipo === "variante" && accion === "rehacer") {
+    throw new Error("Una versión no se rehace: aprobala, descartala o sacá otras versiones del video original.");
+  }
   const instrucciones = formData.has("instrucciones") ? texto(formData, "instrucciones") : undefined;
   const correccion = accion === "rehacer" ? texto(formData, "correccion") : undefined;
   await aplicarAccion(video.id, accion, { instrucciones, correccion });
@@ -86,6 +89,7 @@ export async function crearIdeaDesdeVideo(formData: FormData) {
   if (existente) redirect(`/ideas/${existente.id}`);
   const ideaId = await crearIdea({ cuentaId: video.cuentaId, titulo: video.nombre, tipo: "reel" });
   await marcarEnDrive(ideaId, `https://drive.google.com/file/d/${video.exportDriveFileId}/view`);
-  await prisma.idea.update({ where: { id: ideaId }, data: { publicarDesdePanel: true } });
+  // Las versiones de un video terminado salen como reels de prueba (ADR-0023).
+  await prisma.idea.update({ where: { id: ideaId }, data: { publicarDesdePanel: true, reelDePrueba: video.tipo === "variante" } });
   redirect(`/ideas/${ideaId}`);
 }

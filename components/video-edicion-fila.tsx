@@ -34,7 +34,9 @@ const BOTON_SECUNDARIO = `${BOTON} border border-zinc-200 text-zinc-700 hover:bg
 
 /** Fila de un video en edición: se abre para ver el visor, escribir instrucciones y aprobar/rehacer. */
 export function VideoEdicionFila({ video, abierto = false }: { video: VideoEdicion; abierto?: boolean }) {
-  const puedeEscribir = admiteInstrucciones(video.estado);
+  // Un video terminado o una de sus versiones no se edita: no tiene instrucciones ni corrección.
+  const esEdicion = video.tipo === "edicion";
+  const puedeEscribir = esEdicion && admiteInstrucciones(video.estado);
 
   return (
     <li className="rounded-xl border border-zinc-200 bg-white">
@@ -47,6 +49,8 @@ export function VideoEdicionFila({ video, abierto = false }: { video: VideoEdici
           {video.esCarpeta && (
             <span className="shrink-0 text-xs text-zinc-400">{video.archivos.length} partes</span>
           )}
+          {video.tipo === "variantes" && <span className="shrink-0 text-xs text-zinc-400">sacando versiones</span>}
+          {video.tipo === "variante" && <span className="shrink-0 text-xs text-zinc-400">versión</span>}
         </summary>
 
         <div className="flex flex-col gap-4 border-t border-zinc-100 px-4 py-4">
@@ -72,7 +76,7 @@ export function VideoEdicionFila({ video, abierto = false }: { video: VideoEdici
                 <form action={crearIdeaDesdeVideo}>
                   <input type="hidden" name="id" value={video.id} />
                   <SubmitButton className={BOTON_SECUNDARIO} pendingText="Creando…">
-                    Publicar o programar desde el panel
+                    {video.tipo === "variante" ? "Publicar como reel de prueba" : "Publicar o programar desde el panel"}
                   </SubmitButton>
                 </form>
               ) : (
@@ -120,7 +124,7 @@ export function VideoEdicionFila({ video, abierto = false }: { video: VideoEdici
             )}
           </div>
 
-          {video.estado === "paraRevisar" && (
+          {video.estado === "paraRevisar" && esEdicion && (
             <form action={accionVideo} className="flex flex-col gap-2 border-t border-zinc-100 pt-4">
               <input type="hidden" name="id" value={video.id} />
               <input type="hidden" name="accion" value="rehacer" />

@@ -22,6 +22,7 @@ import {
   marcarEnDrive,
   marcarProgramadaEnIg,
   cambiarPublicarDesdePanel,
+  cambiarReelDePrueba,
   publicarIdeaAhora,
 } from "../actions";
 
@@ -97,6 +98,7 @@ export default async function IdeaPage({
   // Sólo lo que el panel publicó antes de ADR-0020 congela la Idea.
   const promocionada = idea.publicaciones.some((p) => p.estado === "publicada");
   const publicarDesdePanelActual = idea.publicarDesdePanel;
+  const reelDePruebaActual = idea.reelDePrueba;
   const faltaProgramar = faltaProgramarEnIg(idea);
   const marcarComoProgramada = idea.programadaEnIgEl === null;
   const marcarComoPublicada = idea.publicadaEl === null;
@@ -148,6 +150,11 @@ export default async function IdeaPage({
     await conManejoDeError(id, () => cambiarPublicarDesdePanel(id, !publicarDesdePanelActual));
   }
 
+  async function alternarReelDePrueba() {
+    "use server";
+    await conManejoDeError(id, () => cambiarReelDePrueba(id, !reelDePruebaActual));
+  }
+
   async function publicarAhora() {
     "use server";
     await conManejoDeError(id, () => publicarIdeaAhora(id));
@@ -196,7 +203,7 @@ export default async function IdeaPage({
       {idea.estado === EstadoIdea.enDrive && !promocionada && (
         <div className="flex flex-col gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4">
           <p className="text-sm font-medium text-sky-900">
-            {idea.publicarDesdePanel ? "Se publica desde el panel (sin audio)" : "Se programa a mano en Instagram (con audio)"}
+            {idea.publicarDesdePanel ? `Se publica desde el panel (sin audio)${idea.reelDePrueba ? " · como reel de prueba" : ""}` : "Se programa a mano en Instagram (con audio)"}
           </p>
           <p className="text-xs text-zinc-600">
             {idea.publicarDesdePanel
@@ -227,6 +234,16 @@ export default async function IdeaPage({
                 {idea.publicarDesdePanel ? "Pasar a manual (con audio)" : "Publicar desde el panel"}
               </SubmitButton>
             </form>
+            {idea.publicarDesdePanel && idea.tipo === TipoPublicacion.reel && (
+              <form action={alternarReelDePrueba}>
+                <SubmitButton
+                  pendingText="Guardando…"
+                  className="rounded-lg border border-sky-300 bg-white px-3 py-1.5 text-sm text-sky-900 transition-colors hover:bg-sky-100"
+                >
+                  {idea.reelDePrueba ? "Es reel de prueba: pasar a normal" : "Publicar como reel de prueba"}
+                </SubmitButton>
+              </form>
+            )}
             {idea.publicarDesdePanel && !idea.publicaciones.some((p) => p.estado === "pendiente" || p.estado === "publicando") && (
               <form action={publicarAhora}>
                 <SubmitButton

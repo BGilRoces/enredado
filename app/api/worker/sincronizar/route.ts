@@ -9,6 +9,8 @@ const Cuerpo = z.object({
   cuentaId: z.string().min(1),
   // Rutas de todos los archivos bajo Crudos/, relativas a esa carpeta.
   archivos: z.array(z.string()).max(5000),
+  // Rutas de lo que hay en Terminados/ (videos ya terminados para sacarles versiones), relativas a esa carpeta.
+  terminados: z.array(z.string()).max(5000).optional(),
 });
 
 /** El worker manda lo que ve en Crudos/ y recibe el trabajo pendiente de esa Cuenta. */
@@ -22,6 +24,6 @@ export async function POST(request: Request) {
   const config = await prisma.configEdicion.findUnique({ where: { cuentaId: parsed.data.cuentaId } });
   if (!config) return Response.json({ error: "La Cuenta no tiene la edición configurada" }, { status: 404 });
 
-  const trabajo = await sincronizarCrudos(parsed.data.cuentaId, parsed.data.archivos);
+  const trabajo = await sincronizarCrudos(parsed.data.cuentaId, parsed.data.archivos, parsed.data.terminados ?? []);
   return Response.json({ trabajo });
 }

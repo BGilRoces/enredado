@@ -107,6 +107,8 @@ model Publicacion {
   tipoMedia     TipoMedia?
   storageUrl    String?
   estado        EstadoPublicacion @default(pendiente)
+  // Se publicó como reel de prueba (ver Idea.reelDePrueba, ADR-0023).
+  reelDePrueba  Boolean           @default(false)
   // Igual que en `Cuenta.alertaDescartada`: el dueño ya vio esta falla y no
   // quiere que siga apareciendo en "Necesita atención". Una Publicación
   // fallida es terminal (nunca vuelve a transicionar a `fallida`, ver
@@ -217,6 +219,9 @@ model Idea {
   // a la hora programada o con "Publicar ahora". Por defecto false: se programa
   // a mano en la app de Instagram (ver ADR-0020 y ADR-0022).
   publicarDesdePanel Boolean       @default(false)
+  // Reel de prueba (Instagram lo muestra primero a no seguidores): se publica con
+  // trial_params y se gradúa a mano desde la app de Instagram (ADR-0023).
+  reelDePrueba     Boolean         @default(false)
   // Se completan recién al promocionar (ver ADR-0013) — de ahí en más el
   // estado real de publicación se lee de estas Publicaciones vinculadas, no
   // del `estado` de arriba. Puede ser más de una: una Idea con carpeta de
@@ -260,6 +265,14 @@ model DriveCredencial {
 }
 
 // ─── EDICIÓN DE VIDEOS (ver ADR-0021) ───────────────────────────────────────
+
+/// Qué es una fila de VideoEdicion: un crudo a editar, un video terminado a sacarle
+/// versiones, o una de esas versiones (se revisa y publica como cualquier export).
+enum TipoVideo {
+  edicion
+  variantes
+  variante
+}
 
 enum EstadoVideo {
   // Está en "Con indicaciones": espera que se escriban las instrucciones.
@@ -308,6 +321,7 @@ model VideoEdicion {
   nombre          String
   esCarpeta       Boolean     @default(false)
   archivos        String[]
+  tipo            TipoVideo   @default(edicion)
   estado          EstadoVideo @default(enCola)
   instrucciones   String?
   // Qué corregir al mandarlo a rehacer (se suma a las instrucciones).

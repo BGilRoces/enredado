@@ -27,13 +27,14 @@ export type AccionVideo =
   | "rehacer"
   | "confirmarMovido"
   | "reintentar"
+  | "variantesListas"
   | "descartar";
 
 const TRANSICIONES: Record<EstadoVideo, Partial<Record<AccionVideo, EstadoVideo>>> = {
   // Está en "Con indicaciones": espera que se le escriban las instrucciones.
   pendienteIndicaciones: { mandarAEditar: "enCola", descartar: "descartado" },
   enCola: { empezar: "editando", descartar: "descartado" },
-  editando: { terminar: "paraRevisar", fallar: "error" },
+  editando: { terminar: "paraRevisar", variantesListas: "listo", fallar: "error" },
   // Editado pero sin confirmar: se aprueba o se manda a rehacer.
   paraRevisar: { aprobar: "aprobado", rehacer: "rehacer", descartar: "descartado" },
   // Aprobado en la app; falta que el worker lo mueva a "Listos" y el crudo a "Subidos".
@@ -69,7 +70,11 @@ export const CARPETAS_CRUDOS: Record<string, EstadoVideo> = {
 
 const EXTENSIONES_VIDEO = new Set([".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi"]);
 
+export type TipoVideo = "edicion" | "variantes" | "variante";
+
 export interface UnidadCrudo {
+  /** "edicion": un crudo a editar. "variantes": un video ya terminado al que hay que sacarle versiones. */
+  tipo: "edicion" | "variantes";
   /** Identificador estable: "Para editar/dia1" (carpeta) o "Para editar/video.mp4" (archivo suelto). */
   clave: string;
   nombre: string;
@@ -114,6 +119,7 @@ export function agruparCrudos(rutas: string[]): UnidadCrudo[] {
       esCarpeta,
       archivos: [],
       estadoInicial,
+      tipo: "edicion",
     };
     unidad.archivos.push(ruta);
     porClave.set(clave, unidad);
@@ -169,4 +175,32 @@ export function contar(estados: EstadoVideo[]): Contadores {
     paraRevisar: n("paraRevisar"),
     listos: n("listo"),
   };
+}
+
+// ─── Videos terminados (para sacarles versiones) ────────────────────────────
+
+/** Carpeta, dentro de Terminados/, donde se deja un video ya terminado para generarle versiones. */
+export const CARPETA_PARA_VARIANTES = "Para variantes";
+
+/**
+ * Cada archivo de video suelto en Terminados/Para variantes es un video al que
+ * se le sacan versiones. (Una carpeta no tiene sentido acá: ya está terminado.)
+ * Las rutas vienen relativas a Terminados/.
+ */
+export function agruparTerminados(rutas: string[]): UnidadCrudo[] {
+  const unidades: UnidadCrudo[] = [];
+  for (const cruda of rutas) {
+    const ruta = cruda.replace(/\\/g, "/").replace(/^\/+/, "");
+    const partes = ruta.split("/");
+    if (partes.length !== 2 || partes[0] !== CARPETA_PARA_VARIANTES || !esVideoReal(ruta)) continue;
+    unidades.push({
+      clave: ruta,
+      nombre: partes[1].replace(/\.[^.]+$/, ""),
+      esCarpeta: false,
+      archivos: [ruta],
+      estadoInicial: "enCola",
+      tipo: "variantes",
+    });
+  }
+  return unidades.sort((a, b) => comparadorNatural.compare(a.clave, b.clave));
 }

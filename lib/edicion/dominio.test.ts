@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { admiteInstrucciones, agruparCrudos, contar, reconciliar, siguienteEstado } from "./dominio";
+import { admiteInstrucciones, agruparCrudos, agruparTerminados, contar, reconciliar, siguienteEstado } from "./dominio";
 
 describe("siguienteEstado", () => {
   it("recorre el camino feliz", () => {
@@ -101,5 +101,20 @@ describe("contar", () => {
       paraRevisar: 1,
       listos: 2,
     });
+  });
+});
+
+describe("variantes", () => {
+  it("un video terminado pasa de editando a listo cuando se generan las versiones", () => {
+    expect(siguienteEstado("editando", "variantesListas")).toBe("listo");
+    expect(siguienteEstado("enCola", "variantesListas")).toBeNull();
+  });
+  it("agruparTerminados toma solo videos sueltos de Para variantes", () => {
+    const r = agruparTerminados(["Para variantes/final.mp4", "Para variantes/sub/otro.mp4", "Otra/x.mp4", "Para variantes/nota.txt"]);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ clave: "Para variantes/final.mp4", nombre: "final", tipo: "variantes", estadoInicial: "enCola" });
+  });
+  it("los crudos quedan como tipo edicion", () => {
+    expect(agruparCrudos(["Para editar/a.mp4"])[0].tipo).toBe("edicion");
   });
 });

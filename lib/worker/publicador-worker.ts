@@ -163,6 +163,7 @@ async function publicarUna(
           tipoMedia: publicacion.tipoMedia!,
           storageUrl: publicacion.storageUrl!,
           caption: publicacion.caption ?? undefined,
+          reelDePrueba: publicacion.reelDePrueba,
           cuenta,
         },
     { meta: metaPublishClient, storage: storageClient, esperar: esperarMs }

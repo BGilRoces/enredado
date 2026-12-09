@@ -17,6 +17,8 @@ export interface PublicarDesdeStorageInputSimple extends PublicarDesdeStorageInp
   tipoPublicacion: TipoPublicacion;
   tipoMedia: TipoMedia;
   storageUrl: string;
+  /** Publicarlo como reel de prueba (solo aplica a Reels, ADR-0023). */
+  reelDePrueba?: boolean;
 }
 
 /** Post con 2-10 archivos (ver ADR-0011) — Historia/Reel nunca llegan acá, la Graph API no tiene carousel para esos tipos. */
@@ -85,6 +87,7 @@ export async function publicarDesdeStorage(
             tipoPublicacion: input.tipoPublicacion,
             media: { tipo: input.tipoMedia, url: input.storageUrl },
             caption: input.caption,
+            reelDePrueba: input.reelDePrueba,
           })
         : await clients.meta.createCarouselContainer(input.cuenta.igUserId, input.cuenta.accessToken, {
             items: input.archivos.map((a) => ({ tipo: a.tipoMedia, url: a.storageUrl })),

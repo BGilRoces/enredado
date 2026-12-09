@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db/prisma";
 import {
   agruparCrudos,
+  agruparTerminados,
   estaActivo,
   reconciliar,
   siguienteEstado,
@@ -16,8 +17,8 @@ const ESTADOS_DE_TRABAJO: EstadoVideo[] = ["enCola", "rehacer", "aprobado"];
  * Los archivos nuevos nacen en "enCola" (o esperando indicaciones si están en
  * "Con indicaciones"); los que ya estaban no se tocan.
  */
-export async function sincronizarCrudos(cuentaId: string, rutas: string[]) {
-  const escaneadas = agruparCrudos(rutas);
+export async function sincronizarCrudos(cuentaId: string, rutas: string[], terminados: string[] = []) {
+  const escaneadas = [...agruparCrudos(rutas), ...agruparTerminados(terminados)];
   const existentes = await prisma.videoEdicion.findMany({
     where: { cuentaId },
     select: { clave: true, estado: true },
@@ -32,6 +33,7 @@ export async function sincronizarCrudos(cuentaId: string, rutas: string[]) {
       data: crear.map((u) => ({
         cuentaId,
         clave: u.clave,
+        tipo: u.tipo,
         nombre: u.nombre,
         esCarpeta: u.esCarpeta,
         archivos: u.archivos,
@@ -62,6 +64,7 @@ export async function trabajoPendiente(cuentaId: string) {
     orderBy: { creadoEn: "asc" },
     select: {
       id: true,
+      tipo: true,
       clave: true,
       nombre: true,
       esCarpeta: true,
@@ -99,6 +102,34 @@ export async function aplicarAccion(
       ...(extra.correccion !== undefined ? { correccion: extra.correccion } : {}),
     },
   });
+}
+
+/**
+ * El worker generó las versiones de un video terminado: cada una pasa a ser un
+ * video "variante" para revisar (con su visor, aprobar y publicar como reel de
+ * prueba), y el video original queda listo. `versiones` son los nombres de los
+ * archivos que dejó en Exports/Para revisar.
+ */
+export async function registrarVariantes(id: string, versiones: string[]) {
+  const madre = await prisma.videoEdicion.findUnique({ where: { id } });
+  if (!madre || madre.tipo !== "variantes") throw new TransicionInvalida("Ese video no es de variantes.");
+  const nuevo = siguienteEstado(madre.estado, "variantesListas");
+  if (!nuevo) throw new TransicionInvalida(`No se pueden registrar versiones de un video en estado "${madre.estado}".`);
+
+  await prisma.$transaction([
+    prisma.videoEdicion.createMany({
+      data: versiones.map((archivo, i) => ({
+        cuentaId: madre.cuentaId,
+        tipo: "variante" as const,
+        clave: `Variantes/${madre.clave}#${i + 1}`,
+        nombre: `${madre.nombre} · versión ${i + 1}`,
+        archivos: [],
+        estado: "paraRevisar" as const,
+        exportNombre: archivo,
+      })),
+    }),
+    prisma.videoEdicion.update({ where: { id }, data: { estado: nuevo, error: null } }),
+  ]);
 }
 
 export { estaActivo };

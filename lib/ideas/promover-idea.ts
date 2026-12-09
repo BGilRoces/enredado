@@ -21,6 +21,8 @@ import { MAX_ARCHIVOS_CAROUSEL } from "@/lib/publicador/limites";
 export async function promoverIdea(idea: Idea & { archivos: IdeaArchivo[] }): Promise<void> {
   const archivos = [...idea.archivos].sort((a, b) => a.orden - b.orden);
   const caption = idea.caption || idea.titulo;
+  // Solo un Reel puede ser reel de prueba (ADR-0023).
+  const reelDePrueba = idea.reelDePrueba && idea.tipo === TipoPublicacion.reel;
 
   if (archivos.length === 0) {
     if (!idea.driveFileId) {
@@ -35,6 +37,7 @@ export async function promoverIdea(idea: Idea & { archivos: IdeaArchivo[] }): Pr
         caption,
         programadaPara: idea.programadaPara,
         estado: EstadoPublicacion.pendiente,
+        reelDePrueba: reelDePrueba,
         ideaId: idea.id,
       },
     });
@@ -52,6 +55,7 @@ export async function promoverIdea(idea: Idea & { archivos: IdeaArchivo[] }): Pr
         caption,
         programadaPara: idea.programadaPara,
         estado: EstadoPublicacion.pendiente,
+        reelDePrueba: reelDePrueba,
         ideaId: idea.id,
       },
     });
