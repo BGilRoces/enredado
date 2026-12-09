@@ -45,6 +45,8 @@ export default async function EdicionPage({
     <AppShell active="edicion" ancho="completo">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold tracking-tight text-zinc-900">Edición</h1>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- mismo patrón que el resto del panel */}
+        <a href="/drive" className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">Subir a Drive</a>
         {cuentas.length > 1 && (
           <nav className="flex flex-wrap gap-2" aria-label="Cuenta">
             {cuentas.map((c) => (
