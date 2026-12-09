@@ -48,7 +48,16 @@ async function decidir(request: NextRequest) {
 
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
+
+  // Cookie de sesión rota (el refresh token ya no existe en Supabase Auth,
+  // p.ej. por refrescos concurrentes o una sesión revocada): sin esto el
+  // navegador se queda con la cookie mala y el panel se traba hasta borrar
+  // las cookies a mano. Se borran acá y se manda al login.
+  if (error && esErrorDeSesionRota(error)) {
+    return limpiarSesionRota(request);
+  }
 
   const decision = decideAuthRedirect({
     hasSession: user !== null,
@@ -67,6 +76,35 @@ async function decidir(request: NextRequest) {
     case "allow":
       return supabaseResponse;
   }
+}
+
+const CODIGOS_SESION_ROTA = new Set([
+  "refresh_token_not_found",
+  "refresh_token_already_used",
+  "session_not_found",
+  "session_expired",
+]);
+
+function esErrorDeSesionRota(error: { code?: string }): boolean {
+  return error.code !== undefined && CODIGOS_SESION_ROTA.has(error.code);
+}
+
+function limpiarSesionRota(request: NextRequest) {
+  const esApi = request.nextUrl.pathname.startsWith("/api/");
+  let respuesta: NextResponse;
+  if (esApi) {
+    respuesta = NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  } else if (request.nextUrl.pathname === "/login") {
+    respuesta = NextResponse.next({ request });
+  } else {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    respuesta = NextResponse.redirect(url);
+  }
+  for (const { name } of request.cookies.getAll()) {
+    if (name.startsWith("sb-")) respuesta.cookies.set(name, "", { maxAge: 0, path: "/" });
+  }
+  return respuesta;
 }
 
 export const config = {
