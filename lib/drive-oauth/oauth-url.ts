@@ -8,7 +8,9 @@
  * mismo permiso antes (Google sólo manda el refresh token la primera vez que
  * consiente, salvo que se fuerce el diálogo de nuevo).
  */
-const SCOPE = "https://www.googleapis.com/auth/drive.readonly";
+// Lectura y escritura: desde ADR-0024 el panel también sube archivos y crea carpetas
+// en Drive. Quien ya había conectado Drive con solo lectura tiene que reconectar.
+const SCOPE = "https://www.googleapis.com/auth/drive";
 
 /** Arma la URL del diálogo de consentimiento offline de Google. */
 export function buildAuthorizeUrl(redirectUri: string, state: string): string {

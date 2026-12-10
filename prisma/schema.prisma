@@ -42,6 +42,8 @@ model Cuenta {
   // Ideas en colab donde esta Cuenta participa sin ser la principal.
   ideasColaboradas       Idea[]            @relation("IdeaColaboradoras")
   productos              Producto[]
+  configEdicion          ConfigEdicion?
+  videosEdicion          VideoEdicion[]
 }
 
 /**
@@ -105,6 +107,8 @@ model Publicacion {
   tipoMedia     TipoMedia?
   storageUrl    String?
   estado        EstadoPublicacion @default(pendiente)
+  // Se publicó como reel de prueba (ver Idea.reelDePrueba, ADR-0023).
+  reelDePrueba  Boolean           @default(false)
   // Igual que en `Cuenta.alertaDescartada`: el dueño ya vio esta falla y no
   // quiere que siga apareciendo en "Necesita atención". Una Publicación
   // fallida es terminal (nunca vuelve a transicionar a `fallida`, ver
@@ -211,6 +215,13 @@ model Idea {
   // Nombre del audio de la biblioteca de IG a usar al programarla en la app
   // (la API oficial no deja elegirlo, por eso la programación es manual).
   audio            String?
+  // Con valor true el panel la publica solo (vía API, SIN audio de la biblioteca)
+  // a la hora programada o con "Publicar ahora". Por defecto false: se programa
+  // a mano en la app de Instagram (ver ADR-0020 y ADR-0022).
+  publicarDesdePanel Boolean       @default(false)
+  // Reel de prueba (Instagram lo muestra primero a no seguidores): se publica con
+  // trial_params y se gradúa a mano desde la app de Instagram (ADR-0023).
+  reelDePrueba     Boolean         @default(false)
   // Se completan recién al promocionar (ver ADR-0013) — de ahí en más el
   // estado real de publicación se lee de estas Publicaciones vinculadas, no
   // del `estado` de arriba. Puede ser más de una: una Idea con carpeta de
@@ -251,4 +262,77 @@ model DriveCredencial {
   refreshTokenEncriptado String
   creadaEn               DateTime @default(now())
   actualizadaEn          DateTime @updatedAt
+}
+
+// ─── EDICIÓN DE VIDEOS (ver ADR-0021) ───────────────────────────────────────
+
+/// Qué es una fila de VideoEdicion: un crudo a editar, un video terminado a sacarle
+/// versiones, o una de esas versiones (se revisa y publica como cualquier export).
+enum TipoVideo {
+  edicion
+  variantes
+  variante
+}
+
+enum EstadoVideo {
+  // Está en "Con indicaciones": espera que se escriban las instrucciones.
+  pendienteIndicaciones
+  enCola
+  editando
+  // Editado por Claude, todavía sin confirmar por el dueño.
+  paraRevisar
+  // Aprobado en el panel; el worker falta que lo mueva a "Listos".
+  aprobado
+  listo
+  rehacer
+  error
+  descartado
+}
+
+/** Cómo editar los videos de una Cuenta y dónde están sus carpetas en la PC del dueño. */
+model ConfigEdicion {
+  cuentaId      String   @id
+  cuenta        Cuenta   @relation(fields: [cuentaId], references: [id], onDelete: Cascade)
+  // Carpeta de la Cuenta en la PC (Drive de escritorio), p.ej. G:\Mi unidad\Saume.
+  // Adentro: Crudos/{Para editar,Con indicaciones,Subidos} y Exports/{Para revisar,Listos}.
+  rutaLocal     String
+  // Id de la carpeta de la Cuenta en Google Drive: sirve para encontrar el
+  // archivo exportado y mostrarlo en el visor del panel.
+  driveRaizId   String?
+  // Skill de Claude que aplica el estilo de la marca (ej.: "ad-saume-simple").
+  skill         String
+  // Receta extra de la marca, se suma a la receta base.
+  recetaExtra   String?
+  creadaEn      DateTime @default(now())
+  actualizadaEn DateTime @updatedAt
+}
+
+/**
+ * Un video a editar: un archivo suelto de Crudos o una carpeta entera (todos
+ * sus archivos son partes de UN video). El estado de verdad de los archivos
+ * es Drive; esta fila guarda instrucciones, estado y el seguimiento.
+ */
+model VideoEdicion {
+  id              String      @id @default(cuid())
+  cuentaId        String
+  cuenta          Cuenta      @relation(fields: [cuentaId], references: [id], onDelete: Cascade)
+  // "Para editar/dia1" o "Para editar/video.mp4", relativo a Crudos/.
+  clave           String
+  nombre          String
+  esCarpeta       Boolean     @default(false)
+  archivos        String[]
+  tipo            TipoVideo   @default(edicion)
+  estado          EstadoVideo @default(enCola)
+  instrucciones   String?
+  // Qué corregir al mandarlo a rehacer (se suma a las instrucciones).
+  correccion      String?
+  // Nombre del archivo exportado y su id en Drive (se resuelve para el visor).
+  exportNombre    String?
+  exportDriveFileId String?
+  error           String?
+  intentos        Int         @default(0)
+  creadoEn        DateTime    @default(now())
+  actualizadoEn   DateTime    @updatedAt
+
+  @@index([cuentaId, estado])
 }

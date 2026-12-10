@@ -18,7 +18,7 @@ describe("buildAuthorizeUrl", () => {
       "https://enredado.example/api/drive/callback"
     );
     expect(url.searchParams.get("response_type")).toBe("code");
-    expect(url.searchParams.get("scope")).toBe("https://www.googleapis.com/auth/drive.readonly");
+    expect(url.searchParams.get("scope")).toBe("https://www.googleapis.com/auth/drive");
     expect(url.searchParams.get("access_type")).toBe("offline");
     expect(url.searchParams.get("prompt")).toBe("consent");
     expect(url.searchParams.get("state")).toBe("estado-random");

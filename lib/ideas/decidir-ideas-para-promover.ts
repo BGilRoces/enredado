@@ -10,6 +10,8 @@ export interface IdeaPromovible {
   tieneArchivos: boolean;
   /** Ya tiene alguna Publicación vinculada (ver ADR-0013) — no es un booleano derivado de un solo id: una Idea puede promocionar a varias (ADR-0016). */
   yaPromocionada: boolean;
+  /** Solo las Ideas marcadas para publicarse desde el panel se promueven solas (ADR-0022); el resto se programa a mano. */
+  publicarDesdePanel: boolean;
 }
 
 /**
@@ -27,6 +29,7 @@ export function decidirIdeasParaPromover(ahora: Date, candidatas: IdeaPromovible
   return candidatas
     .filter(
       (idea) =>
+        idea.publicarDesdePanel &&
         !idea.yaPromocionada &&
         idea.estado === EstadoIdea.enDrive &&
         (idea.driveFileId !== null || idea.tieneArchivos) &&

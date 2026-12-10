@@ -30,6 +30,8 @@ export interface IdeaConEstado {
   programadaPara: Date | null;
   /** Ya la programaron a mano en la app de Instagram (ver ADR-0020). */
   programadaEnIgEl: Date | null;
+  /** El panel la publica solo, sin audio (ver ADR-0022): nunca "falta programar en IG". */
+  publicarDesdePanel?: boolean;
   /** La dueña/el dueño la marcó como publicada en Instagram. */
   publicadaEl?: Date | null;
   // Sólo importa el historial: lo que el panel publicó antes de ADR-0020.
@@ -41,8 +43,22 @@ export interface IdeaConEstado {
  * es programarlo en la app de Instagram (ver ADR-0020). Sin fecha todavía no se
  * sabe cuándo, así que es sólo "Editado"/"En Drive".
  */
-export function faltaProgramarEnIg(idea: Pick<IdeaConEstado, "estado" | "programadaPara" | "programadaEnIgEl">): boolean {
-  return ESTADOS_LISTOS_PARA_PROGRAMAR.includes(idea.estado) && idea.programadaPara !== null && idea.programadaEnIgEl === null;
+export function faltaProgramarEnIg(
+  idea: Pick<IdeaConEstado, "estado" | "programadaPara" | "programadaEnIgEl" | "publicarDesdePanel">,
+): boolean {
+  return (
+    !idea.publicarDesdePanel &&
+    ESTADOS_LISTOS_PARA_PROGRAMAR.includes(idea.estado) &&
+    idea.programadaPara !== null &&
+    idea.programadaEnIgEl === null
+  );
+}
+
+/** La Idea se publica desde el panel y todavía no salió: estado "Se publica sola" (o "Falló" si el intento falló). */
+function estadoPublicacionDelPanel(idea: IdeaConEstado): "sePublicaSola" | "fallo" | null {
+  if (!idea.publicarDesdePanel || !ESTADOS_LISTOS_PARA_PROGRAMAR.includes(idea.estado) || !idea.programadaPara) return null;
+  if (idea.publicaciones.some((p) => p.estado === EstadoPublicacion.fallida)) return "fallo";
+  return "sePublicaSola";
 }
 
 function estaProgramadaEnIg(idea: IdeaConEstado): boolean {
@@ -58,6 +74,9 @@ export function etiquetaEstadoIdea(idea: IdeaConEstado): string {
   if (idea.publicadaEl) return "Publicado";
   const hechas = publicadas(idea.publicaciones);
   if (hechas.length > 0) return etiquetaEstado(hechas[0]);
+  const delPanel = estadoPublicacionDelPanel(idea);
+  if (delPanel === "fallo") return "Falló al publicar";
+  if (delPanel === "sePublicaSola") return "Se publica sola";
   if (estaProgramadaEnIg(idea)) return "Programada en IG";
   if (faltaProgramarEnIg(idea)) return "Falta programar";
   return ETIQUETAS[idea.estado];
@@ -67,6 +86,9 @@ export function claseBadgeEstadoIdea(idea: IdeaConEstado): string {
   if (idea.publicadaEl) return BADGE_PUBLICADA_A_MANO;
   const hechas = publicadas(idea.publicaciones);
   if (hechas.length > 0) return claseBadgeEstado(hechas[0]);
+  const delPanel = estadoPublicacionDelPanel(idea);
+  if (delPanel === "fallo") return BADGE_FALTA_PROGRAMAR;
+  if (delPanel === "sePublicaSola") return "bg-sky-100 text-sky-700";
   if (estaProgramadaEnIg(idea)) return BADGE_PROGRAMADA_EN_IG;
   if (faltaProgramarEnIg(idea)) return BADGE_FALTA_PROGRAMAR;
   return BADGES[idea.estado];

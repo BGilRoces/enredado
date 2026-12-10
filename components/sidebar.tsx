@@ -5,12 +5,13 @@ import { useState } from "react";
 import { cerrarSesion } from "@/lib/auth/actions";
 import { SubmitButton } from "@/components/submit-button";
 
-export type Seccion = "inicio" | "cuentas" | "publicar" | "historial" | "ideas" | "calendario" | "configuracion";
+export type Seccion = "inicio" | "cuentas" | "publicar" | "historial" | "ideas" | "edicion" | "calendario" | "configuracion";
 
 const NAV: { href: string; label: string; seccion: Seccion; icon: (props: { className?: string }) => React.ReactNode }[] = [
   { href: "/", label: "Inicio", seccion: "inicio", icon: IconInicio },
   { href: "/cuentas", label: "Cuentas", seccion: "cuentas", icon: IconCuentas },
   { href: "/ideas", label: "Ideas", seccion: "ideas", icon: IconIdeas },
+  { href: "/edicion", label: "Edición", seccion: "edicion", icon: IconEdicion },
   { href: "/ideas/calendario", label: "Calendario", seccion: "calendario", icon: IconCalendario },
   { href: "/historial", label: "Historial", seccion: "historial", icon: IconHistorial },
 ];
@@ -145,7 +146,7 @@ export function NavegacionMovil({ active }: { active: Seccion }) {
 
       <nav
         aria-label="Secciones"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-zinc-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-zinc-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         {NAV.map((item) => {
           const activo = item.seccion === active;
@@ -208,6 +209,15 @@ function IconCalendario({ className }: { className?: string }) {
       <path d="M4 10h16" />
       <path d="M8 4v4" />
       <path d="M16 4v4" />
+    </svg>
+  );
+}
+
+function IconEdicion({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
+      <path d="M10 9.5v5l4.2-2.5L10 9.5Z" />
     </svg>
   );
 }

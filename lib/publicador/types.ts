@@ -28,6 +28,8 @@ export interface CrearContenedorInput {
   tipoPublicacion: TipoPublicacion;
   media: MediaContenedor;
   caption?: string;
+  /** Solo Reels: publicarlo como reel de prueba, con graduación manual (ADR-0023). */
+  reelDePrueba?: boolean;
 }
 
 /**

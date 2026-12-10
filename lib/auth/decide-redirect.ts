@@ -2,9 +2,10 @@ const PUBLIC_ROUTES = new Set(["/login", "/acerca", "/privacidad", "/terminos"])
 
 /**
  * Rutas que se autentican por su cuenta (no con la sesión de Supabase): el
- * servidor MCP valida su propio token (ver ADR-0017, lib/mcp/http.ts).
+ * servidor MCP valida su propio token (ver ADR-0017, lib/mcp/http.ts) y el
+ * worker de edición de la PC valida WORKER_TOKEN (ver ADR-0021).
  */
-const SELF_AUTHENTICATED_PREFIXES = ["/api/mcp"];
+const SELF_AUTHENTICATED_PREFIXES = ["/api/mcp", "/api/worker"];
 
 export function isSelfAuthenticated(pathname: string): boolean {
   return SELF_AUTHENTICATED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

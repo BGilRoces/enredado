@@ -12,6 +12,7 @@ function idea(overrides: Partial<IdeaPromovible> = {}): IdeaPromovible {
     driveFileId: "drive-1",
     tieneArchivos: false,
     yaPromocionada: false,
+    publicarDesdePanel: true,
     ...overrides,
   };
 }
@@ -25,6 +26,10 @@ describe("decidirIdeasParaPromover", () => {
     expect(
       decidirIdeasParaPromover(AHORA, [idea({ driveFileId: null, tieneArchivos: true })])
     ).toEqual(["idea-1"]);
+  });
+
+  it("sin la marca de publicar desde el panel (se programa a mano): nunca se promueve sola", () => {
+    expect(decidirIdeasParaPromover(AHORA, [idea({ publicarDesdePanel: false })])).toEqual([]);
   });
 
   it("no enDrive (ej. grabada) aunque tenga fecha pasada: no elegible", () => {

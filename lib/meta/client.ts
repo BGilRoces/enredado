@@ -103,7 +103,7 @@ export const metaClient: MetaClient = {
 };
 
 /** Traduce nuestro (tipoPublicacion, tipo de media) a los params de la Graph API. */
-function buildContainerParams(input: CrearContenedorInput): Record<string, string> {
+export function buildContainerParams(input: CrearContenedorInput): Record<string, string> {
   const params: Record<string, string> = {};
 
   if (input.media.tipo === "video") {
@@ -122,6 +122,11 @@ function buildContainerParams(input: CrearContenedorInput): Record<string, strin
 
   if (input.caption) {
     params.caption = input.caption;
+  }
+
+  // Reel de prueba: se muestra primero a no seguidores y se gradúa a mano en la app de Instagram.
+  if (input.reelDePrueba && input.tipoPublicacion === TipoPublicacion.reel) {
+    params.trial_params = JSON.stringify({ graduation_strategy: "MANUAL" });
   }
 
   return params;

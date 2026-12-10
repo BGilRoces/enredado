@@ -99,6 +99,13 @@ describe("decideAuthRedirect", () => {
     }
   });
 
+  it("deja pasar la API del worker de edición sin sesión: se autentica con WORKER_TOKEN", () => {
+    for (const pathname of ["/api/worker/config", "/api/worker/videos/abc"]) {
+      const result = decideAuthRedirect({ hasSession: false, belongsToThisApp: false, pathname });
+      expect(result).toEqual({ action: "allow" });
+    }
+  });
+
   it("no extiende la excepción del MCP a rutas que sólo empiezan parecido", () => {
     const result = decideAuthRedirect({ hasSession: false, belongsToThisApp: false, pathname: "/api/mcpx" });
     expect(result).toEqual({ action: "json-401" });

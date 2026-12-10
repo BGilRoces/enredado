@@ -59,7 +59,7 @@ export default async function IdeasPage({
       ...whereProducto(productosFiltro),
       ...(estadosFiltro ? { estado: { in: estadosFiltro } } : {}),
       ...(soloFaltaProgramar
-        ? { estado: { in: ESTADOS_LISTOS_PARA_PROGRAMAR }, programadaPara: { not: null }, programadaEnIgEl: null }
+        ? { estado: { in: ESTADOS_LISTOS_PARA_PROGRAMAR }, programadaPara: { not: null }, programadaEnIgEl: null, publicarDesdePanel: false }
         : {}),
     },
     // Por fecha programada (las más próximas primero); las que no tienen fecha, al final.

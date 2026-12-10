@@ -227,7 +227,7 @@ export const herramientas: Herramienta[] = [
           ...(soloGenerales && !productoId && { productoId: null }),
           ...(tipo && { tipo }),
           ...(sinFecha && { programadaPara: null }),
-          ...(faltaProgramarEnIg && { estado: { in: ESTADOS_LISTOS_PARA_PROGRAMAR }, programadaPara: { not: null }, programadaEnIgEl: null }),
+          ...(faltaProgramarEnIg && { estado: { in: ESTADOS_LISTOS_PARA_PROGRAMAR }, programadaPara: { not: null }, programadaEnIgEl: null, publicarDesdePanel: false }),
         },
         include: incluirResumen,
         orderBy: { actualizadaEn: "desc" },

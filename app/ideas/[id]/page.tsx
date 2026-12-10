@@ -21,6 +21,9 @@ import {
   eliminarIdea,
   marcarEnDrive,
   marcarProgramadaEnIg,
+  cambiarPublicarDesdePanel,
+  cambiarReelDePrueba,
+  publicarIdeaAhora,
 } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -94,6 +97,8 @@ export default async function IdeaPage({
 
   // Sólo lo que el panel publicó antes de ADR-0020 congela la Idea.
   const promocionada = idea.publicaciones.some((p) => p.estado === "publicada");
+  const publicarDesdePanelActual = idea.publicarDesdePanel;
+  const reelDePruebaActual = idea.reelDePrueba;
   const faltaProgramar = faltaProgramarEnIg(idea);
   const marcarComoProgramada = idea.programadaEnIgEl === null;
   const marcarComoPublicada = idea.publicadaEl === null;
@@ -140,6 +145,21 @@ export default async function IdeaPage({
     await conManejoDeError(id, () => marcarPublicada(id, marcarComoPublicada));
   }
 
+  async function alternarModoPublicacion() {
+    "use server";
+    await conManejoDeError(id, () => cambiarPublicarDesdePanel(id, !publicarDesdePanelActual));
+  }
+
+  async function alternarReelDePrueba() {
+    "use server";
+    await conManejoDeError(id, () => cambiarReelDePrueba(id, !reelDePruebaActual));
+  }
+
+  async function publicarAhora() {
+    "use server";
+    await conManejoDeError(id, () => publicarIdeaAhora(id));
+  }
+
   async function alternarProgramadaEnIg() {
     "use server";
     await conManejoDeError(id, () => marcarProgramadaEnIg(id, marcarComoProgramada));
@@ -180,7 +200,65 @@ export default async function IdeaPage({
         </p>
       )}
 
-      {(ESTADOS_LISTOS_PARA_PROGRAMAR.includes(idea.estado) && idea.programadaPara) && (
+      {idea.estado === EstadoIdea.enDrive && !promocionada && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4">
+          <p className="text-sm font-medium text-sky-900">
+            {idea.publicarDesdePanel ? `Se publica desde el panel (sin audio)${idea.reelDePrueba ? " · como reel de prueba" : ""}` : "Se programa a mano en Instagram (con audio)"}
+          </p>
+          <p className="text-xs text-zinc-600">
+            {idea.publicarDesdePanel
+              ? idea.programadaPara
+                ? "Sale sola a la fecha de abajo, o ahora con el botón. Instagram no deja elegir un audio de su biblioteca por esta vía."
+                : "Ponele fecha y hora abajo para programarla, o publicala ahora. Instagram no deja elegir un audio de su biblioteca por esta vía."
+              : "Elegí “desde el panel” si querés publicarla o programarla acá, sin audio de la biblioteca."}
+          </p>
+          {idea.cuenta.estado !== "conectada" && idea.publicarDesdePanel && (
+            <p className="text-xs text-rose-700">La Cuenta no está conectada: reconectala en Cuentas o no va a poder publicarse.</p>
+          )}
+          {idea.publicaciones.length > 0 && (
+            <ul className="flex flex-col gap-1 text-xs text-zinc-600">
+              {idea.publicaciones.map((p) => (
+                <li key={p.id}>
+                  {p.estado}
+                  {p.error ? `: ${p.error}` : ""}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <form action={alternarModoPublicacion}>
+              <SubmitButton
+                pendingText="Guardando…"
+                className="rounded-lg border border-sky-300 bg-white px-3 py-1.5 text-sm text-sky-900 transition-colors hover:bg-sky-100"
+              >
+                {idea.publicarDesdePanel ? "Pasar a manual (con audio)" : "Publicar desde el panel"}
+              </SubmitButton>
+            </form>
+            {idea.publicarDesdePanel && idea.tipo === TipoPublicacion.reel && (
+              <form action={alternarReelDePrueba}>
+                <SubmitButton
+                  pendingText="Guardando…"
+                  className="rounded-lg border border-sky-300 bg-white px-3 py-1.5 text-sm text-sky-900 transition-colors hover:bg-sky-100"
+                >
+                  {idea.reelDePrueba ? "Es reel de prueba: pasar a normal" : "Publicar como reel de prueba"}
+                </SubmitButton>
+              </form>
+            )}
+            {idea.publicarDesdePanel && !idea.publicaciones.some((p) => p.estado === "pendiente" || p.estado === "publicando") && (
+              <form action={publicarAhora}>
+                <SubmitButton
+                  pendingText="Enviando…"
+                  className="rounded-lg bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800"
+                >
+                  Publicar ahora
+                </SubmitButton>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {(ESTADOS_LISTOS_PARA_PROGRAMAR.includes(idea.estado) && idea.programadaPara && !idea.publicarDesdePanel) && (
         <div
           className={`flex flex-col gap-2 rounded-2xl border p-4 ${
             faltaProgramar ? "border-rose-200 bg-rose-50" : "border-emerald-200 bg-emerald-50"
