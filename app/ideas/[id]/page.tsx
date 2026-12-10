@@ -203,7 +203,8 @@ export default async function IdeaPage({
       {idea.estado === EstadoIdea.enDrive && !promocionada && (
         <div className="flex flex-col gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4">
           <p className="text-sm font-medium text-sky-900">
-            {idea.publicarDesdePanel ? `Se publica desde el panel (sin audio)${idea.reelDePrueba ? " · como reel de prueba" : ""}` : "Se programa a mano en Instagram (con audio)"}
+            {idea.publicarDesdePanel ? "Se publica desde el panel (sin audio)" : "Se programa a mano en Instagram (con audio)"}
+            {idea.reelDePrueba ? " · reel de prueba" : ""}
           </p>
           <p className="text-xs text-zinc-600">
             {idea.publicarDesdePanel
@@ -234,7 +235,7 @@ export default async function IdeaPage({
                 {idea.publicarDesdePanel ? "Pasar a manual (con audio)" : "Publicar desde el panel"}
               </SubmitButton>
             </form>
-            {idea.publicarDesdePanel && idea.tipo === TipoPublicacion.reel && (
+            {idea.tipo === TipoPublicacion.reel && (
               <form action={alternarReelDePrueba}>
                 <SubmitButton
                   pendingText="Guardando…"

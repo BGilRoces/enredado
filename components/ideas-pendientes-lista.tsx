@@ -67,6 +67,11 @@ export function IdeasPendientesLista({
                   >
                     {etiquetaEstadoIdea(idea)}
                   </span>
+                  {idea.reelDePrueba && (
+                    <span className="ml-1 mt-1 inline-block rounded-full bg-violet-600 px-2 py-0.5 text-[11px] font-medium text-white">
+                      Reel de prueba
+                    </span>
+                  )}
                 </div>
               </li>
             );

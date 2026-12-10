@@ -6,6 +6,7 @@ import type { DiaDeGrilla } from "@/lib/calendario/mes-en-grilla";
 import { claseBadgeEstadoIdea } from "./etiqueta-estado-idea";
 import type { IdeaConEstado } from "./etiqueta-estado-idea";
 import { IdeaFilaExpandible, type IdeaConRelaciones } from "./idea-fila-expandible";
+import { NuevaIdeaEnDia, type CuentaParaNuevaIdea } from "./nueva-idea-en-dia";
 import { calendarizarIdea } from "@/app/ideas/actions";
 import { mensajeDeError } from "@/lib/mensaje-de-error";
 import { desdeHoraLocal, horaLocal } from "@/lib/zona-horaria";
@@ -17,6 +18,8 @@ export interface IdeaEnCalendario extends IdeaConEstado {
   /** Null = idea general (de marca). */
   productoNombre: string | null;
   tipo: TipoPublicacion;
+  /** Sale como reel de prueba (ADR-0023): se marca en la grilla para distinguirlo. */
+  reelDePrueba: boolean;
   /** La Idea entera, para abrirla en la misma card expandible de /ideas. */
   completa: IdeaConRelaciones;
 }
@@ -35,6 +38,14 @@ function formatearClave(clave: string): string {
 export interface ArrastreIdea {
   id: string;
   titulo: string;
+  /**
+   * Hora local ("HH:mm") de una Idea que ya tenía fecha y se mueve de día: se
+   * reprograma directo conservando la hora. Sin esto (viene de "Sin
+   * calendarizar") se pide la hora en el modal.
+   */
+  hora?: string;
+  /** Día de origen (clave) de una Idea que ya estaba en la grilla. */
+  desdeClave?: string;
 }
 
 /** Color sólido para el punto de una Idea en la grilla de celu: el del texto del badge (o su fondo, si el texto es blanco). */
@@ -50,8 +61,13 @@ function leerArrastre(e: React.DragEvent): ArrastreIdea | null {
   if (!raw) return null;
   try {
     const datos = JSON.parse(raw);
-    if (typeof datos?.id === "string" && typeof datos?.titulo === "string") return datos;
-    return null;
+    if (typeof datos?.id !== "string" || typeof datos?.titulo !== "string") return null;
+    return {
+      id: datos.id,
+      titulo: datos.titulo,
+      hora: typeof datos.hora === "string" ? datos.hora : undefined,
+      desdeClave: typeof datos.desdeClave === "string" ? datos.desdeClave : undefined,
+    };
   } catch {
     return null;
   }
@@ -71,6 +87,7 @@ export function CalendarioMes({
   ideaParaProgramar = null,
   alProgramar,
   mostrarCuentas = true,
+  cuentasParaNueva = [],
 }: {
   dias: DiaDeGrilla[];
   ideasPorDia: Record<string, IdeaEnCalendario[]>;
@@ -79,6 +96,8 @@ export function CalendarioMes({
   ideaParaProgramar?: ArrastreIdea | null;
   alProgramar?: () => void;
   mostrarCuentas?: boolean;
+  /** Cuentas (con sus productos) disponibles para crear una idea nueva directo en un día. */
+  cuentasParaNueva?: CuentaParaNuevaIdea[];
 }) {
   // Desktop: la idea tocada en la grilla se abre en un modal con su card expandida.
   const [ideaAbiertaId, setIdeaAbiertaId] = useState<string | null>(null);
@@ -92,11 +111,32 @@ export function CalendarioMes({
   const [hora, setHora] = useState("12:00");
   const [error, setError] = useState<string | null>(null);
   const [guardando, startTransition] = useTransition();
+  const [nuevaEnClave, setNuevaEnClave] = useState<string | null>(null);
+  const [errorMover, setErrorMover] = useState<string | null>(null);
+  const [moviendo, startMover] = useTransition();
 
   function abrirModal(clave: string, idea: ArrastreIdea) {
     setModal({ clave, idea });
     setHora("12:00");
     setError(null);
+  }
+
+  /** Soltar una idea sobre un día: si ya tenía fecha se mueve sola (misma hora); si no, se pide la hora. */
+  function soltarEn(clave: string, idea: ArrastreIdea) {
+    if (!idea.hora) {
+      abrirModal(clave, idea);
+      return;
+    }
+    if (idea.desdeClave === clave) return;
+    setErrorMover(null);
+    startMover(async () => {
+      try {
+        await calendarizarIdea(idea.id, desdeHoraLocal(`${clave}T${idea.hora}`));
+        setDiaSeleccionado(clave);
+      } catch (err) {
+        setErrorMover(mensajeDeError(err));
+      }
+    });
   }
 
   function confirmar() {
@@ -122,6 +162,11 @@ export function CalendarioMes({
 
   return (
     <div className="flex flex-col gap-4">
+    {(moviendo || errorMover) && (
+      <p className={`rounded-lg px-3 py-2 text-xs ${errorMover ? "bg-rose-50 text-rose-700" : "bg-indigo-50 text-indigo-700"}`}>
+        {errorMover ?? "Moviendo…"}
+      </p>
+    )}
     <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
       <div className="grid grid-cols-7 border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-500">
         {DIAS_SEMANA.map((dia) => (
@@ -159,7 +204,7 @@ export function CalendarioMes({
                 e.preventDefault();
                 setSobreClave(null);
                 const idea = leerArrastre(e);
-                if (idea) abrirModal(clave, idea);
+                if (idea) soltarEn(clave, idea);
               }}
               className={`flex min-h-14 cursor-pointer flex-col items-center gap-1 border-b border-r border-zinc-100 p-1 last:border-r-0 md:min-h-24 md:items-stretch md:p-1.5 ${
                 dia.delMesActual ? "bg-white" : "bg-zinc-50"
@@ -167,21 +212,42 @@ export function CalendarioMes({
                 ideaParaProgramar ? "hover:bg-indigo-50" : ""
               } ${diaSeleccionado === clave && !ideaParaProgramar ? "max-md:bg-indigo-50" : ""}`}
             >
-              <span
-                className={`text-xs ${
-                  clave === hoyClave
-                    ? "flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 font-medium text-white"
-                    : dia.delMesActual
-                      ? "text-zinc-700"
-                      : "text-zinc-300"
-                }`}
-              >
-                {dia.fecha.getUTCDate()}
-              </span>
+              <div className="flex items-center justify-between md:w-full">
+                <span
+                  className={`text-xs ${
+                    clave === hoyClave
+                      ? "flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 font-medium text-white"
+                      : dia.delMesActual
+                        ? "text-zinc-700"
+                        : "text-zinc-300"
+                  }`}
+                >
+                  {dia.fecha.getUTCDate()}
+                </span>
+                {cuentasParaNueva.length > 0 && !ideaParaProgramar && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setNuevaEnClave(clave);
+                    }}
+                    title="Agregar una idea este día"
+                    aria-label={`Agregar una idea el ${formatearClave(clave)}`}
+                    className="hidden h-5 w-5 items-center justify-center rounded text-sm leading-none text-zinc-400 hover:bg-indigo-50 hover:text-indigo-600 md:flex"
+                  >
+                    +
+                  </button>
+                )}
+              </div>
               {ideasDelDia.length > 0 && (
                 <span className="flex flex-wrap justify-center gap-0.5 md:hidden" aria-hidden="true">
                   {ideasDelDia.slice(0, 4).map((idea) => (
-                    <span key={idea.id} className={`h-1.5 w-1.5 rounded-full ${clasePunto(idea)}`} />
+                    <span
+                      key={idea.id}
+                      className={`h-1.5 w-1.5 rounded-full ${clasePunto(idea)} ${
+                        idea.reelDePrueba ? "ring-1 ring-violet-600 ring-offset-1" : ""
+                      }`}
+                    />
                   ))}
                 </span>
               )}
@@ -190,14 +256,33 @@ export function CalendarioMes({
                   <button
                     type="button"
                     key={idea.id}
+                    draggable={!moviendo}
+                    onDragStart={(e) => {
+                      if (!idea.programadaPara) return;
+                      const datos: ArrastreIdea = {
+                        id: idea.id,
+                        titulo: idea.titulo,
+                        hora: horaLocal(idea.programadaPara),
+                        desdeClave: clave,
+                      };
+                      e.dataTransfer.setData("text/plain", JSON.stringify(datos));
+                      e.dataTransfer.effectAllowed = "move";
+                    }}
                     onClick={(e) => {
                       // Que no lo tome la celda (elegir día / programar).
                       e.stopPropagation();
                       setIdeaAbiertaId(idea.id);
                     }}
-                    className={`truncate rounded px-1 py-0.5 text-left text-[11px] leading-tight ${claseBadgeEstadoIdea(idea)}`}
-                    title={`${idea.titulo} · ${idea.cuentaNombre}${idea.productoNombre ? ` · ${idea.productoNombre}` : ""}`}
+                    className={`cursor-grab truncate rounded px-1 py-0.5 text-left text-[11px] leading-tight active:cursor-grabbing ${claseBadgeEstadoIdea(idea)} ${
+                      idea.reelDePrueba ? "ring-1 ring-inset ring-violet-500" : ""
+                    }`}
+                    title={`${idea.reelDePrueba ? "Reel de prueba · " : ""}${idea.titulo} · ${idea.cuentaNombre}${idea.productoNombre ? ` · ${idea.productoNombre}` : ""}`}
                   >
+                    {idea.reelDePrueba && (
+                      <span className="mr-1 rounded bg-violet-600 px-1 text-[9px] font-semibold uppercase tracking-wide text-white">
+                        Prueba
+                      </span>
+                    )}
                     {idea.programadaPara && (
                       <span className="mr-1 font-medium">{horaLocal(idea.programadaPara)}</span>
                     )}
@@ -213,7 +298,18 @@ export function CalendarioMes({
 
       {diaSeleccionado && (
         <section className="flex flex-col gap-2 md:hidden" aria-live="polite">
-          <h2 className="text-sm font-semibold text-zinc-900">{formatearClave(diaSeleccionado)}</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-zinc-900">{formatearClave(diaSeleccionado)}</h2>
+            {cuentasParaNueva.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setNuevaEnClave(diaSeleccionado)}
+                className="rounded-lg border border-zinc-300 bg-white px-3 py-1 text-xs font-medium text-zinc-700 shadow-sm hover:bg-zinc-50"
+              >
+                + Agregar idea
+              </button>
+            )}
+          </div>
           {ideasDiaSeleccionado.length === 0 ? (
             <p className="text-sm text-zinc-500">Nada programado este día.</p>
           ) : (
@@ -254,6 +350,19 @@ export function CalendarioMes({
             </ul>
           </div>
         </div>
+      )}
+
+      {nuevaEnClave && (
+        <NuevaIdeaEnDia
+          clave={nuevaEnClave}
+          fechaTexto={formatearClave(nuevaEnClave)}
+          cuentas={cuentasParaNueva}
+          alCerrar={() => setNuevaEnClave(null)}
+          alCrear={() => {
+            setDiaSeleccionado(nuevaEnClave);
+            setNuevaEnClave(null);
+          }}
+        />
       )}
 
       {modal && (

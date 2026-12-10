@@ -72,6 +72,10 @@ export interface CrearIdeaInput {
   linkReferencia2?: string;
   caption?: string;
   audio?: string;
+  /** Si viene, la Idea nace ya calendarizada (ej.: creada desde un día del calendario). */
+  programadaPara?: Date;
+  /** Solo para Reels (ADR-0023). */
+  reelDePrueba?: boolean;
 }
 
 export async function crearIdea(input: CrearIdeaInput): Promise<string> {
@@ -97,6 +101,8 @@ export async function crearIdea(input: CrearIdeaInput): Promise<string> {
       caption: input.caption || null,
       audio: input.audio?.trim() || null,
       estado: EstadoIdea.idea,
+      programadaPara: input.programadaPara ?? null,
+      reelDePrueba: input.reelDePrueba === true && input.tipo === TipoPublicacion.reel,
     },
   });
   revalidarIdeas();

@@ -8,6 +8,7 @@ import { mensajeDeError } from "@/lib/mensaje-de-error";
 import {
   calendarizarIdea,
   cambiarEstadoIdea,
+  cambiarReelDePrueba,
   descalendarizarIdea,
   eliminarIdea,
   marcarEnDrive,
@@ -67,6 +68,20 @@ export function IdeaFilaExpandible({
     startTransition(async () => {
       try {
         await marcarPublicada(idea.id, !idea.publicadaEl);
+      } catch (err) {
+        setError(mensajeDeError(err));
+      }
+    });
+  }
+
+  // Solo un Reel puede ser de prueba, y no una vez que ya salió.
+  const puedeSerReelDePrueba =
+    idea.tipo === "reel" && !idea.publicadaEl && !idea.publicaciones.some((p) => p.estado === "publicada");
+  function alternarReelDePrueba() {
+    setError(null);
+    startTransition(async () => {
+      try {
+        await cambiarReelDePrueba(idea.id, !idea.reelDePrueba);
       } catch (err) {
         setError(mensajeDeError(err));
       }
@@ -204,6 +219,9 @@ export function IdeaFilaExpandible({
             <span className="rounded-full border border-zinc-200 px-2 py-0.5 text-xs capitalize text-zinc-600">
               {idea.tipo}
             </span>
+            {idea.reelDePrueba && (
+              <span className="rounded-full bg-violet-600 px-2 py-0.5 text-xs font-medium text-white">Reel de prueba</span>
+            )}
             {atrasada && (
               <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700">Atrasada</span>
             )}
@@ -289,6 +307,20 @@ export function IdeaFilaExpandible({
                       }
                     >
                       {idea.estado === "editada" ? "Editado ✓" : "Editado"}
+                    </button>
+                  )}
+                  {puedeSerReelDePrueba && (
+                    <button
+                      type="button"
+                      onClick={alternarReelDePrueba}
+                      disabled={eliminando}
+                      className={
+                        idea.reelDePrueba
+                          ? "rounded-lg border border-violet-300 bg-violet-50 shrink-0 whitespace-nowrap px-2 py-1.5 text-xs sm:px-3 font-medium text-violet-700 shadow-sm transition-colors hover:bg-violet-100 disabled:opacity-50"
+                          : "rounded-lg border border-zinc-300 bg-white shrink-0 whitespace-nowrap px-2 py-1.5 text-xs sm:px-3 font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 disabled:opacity-50"
+                      }
+                    >
+                      {idea.reelDePrueba ? "De prueba ✓" : "De prueba"}
                     </button>
                   )}
                   <button

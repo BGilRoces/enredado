@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { DiaDeGrilla } from "@/lib/calendario/mes-en-grilla";
 import { CalendarioMes, type IdeaEnCalendario } from "./calendario-mes";
 import { IdeasPendientesLista } from "./ideas-pendientes-lista";
+import type { CuentaParaNuevaIdea } from "./nueva-idea-en-dia";
 
 /**
  * Grilla del mes + lista de ideas sin fecha, compartiendo la idea "elegida"
@@ -17,12 +18,14 @@ export function CalendarioConPendientes({
   hoyClave,
   ideasPendientes,
   mostrarCuentas,
+  cuentasParaNueva,
 }: {
   dias: DiaDeGrilla[];
   ideasPorDia: Record<string, IdeaEnCalendario[]>;
   hoyClave: string;
   ideasPendientes: IdeaEnCalendario[];
   mostrarCuentas: boolean;
+  cuentasParaNueva: CuentaParaNuevaIdea[];
 }) {
   const [elegida, setElegida] = useState<IdeaEnCalendario | null>(null);
 
@@ -61,6 +64,7 @@ export function CalendarioConPendientes({
           ideaParaProgramar={elegida ? { id: elegida.id, titulo: elegida.titulo } : null}
           alProgramar={() => setElegida(null)}
           mostrarCuentas={mostrarCuentas}
+          cuentasParaNueva={cuentasParaNueva}
         />
       </div>
     </div>
