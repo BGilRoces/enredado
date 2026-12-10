@@ -57,6 +57,17 @@ export default async function CalendarioPage({
     orderBy: [{ cuenta: { nombre: "asc" } }, { nombre: "asc" }],
     include: { cuenta: { select: { nombre: true } } },
   });
+  // Para crear una idea nueva en un día: todas las Cuentas permitidas (no solo las filtradas), con sus productos.
+  const productosPorCuenta = await prisma.producto.findMany({
+    where: { cuentaId: { in: cuentas.map((c) => c.id) } },
+    orderBy: { nombre: "asc" },
+    select: { id: true, nombre: true, cuentaId: true },
+  });
+  const cuentasParaNueva = cuentas.map((cuenta) => ({
+    id: cuenta.id,
+    nombre: cuenta.nombre,
+    productos: productosPorCuenta.filter((p) => p.cuentaId === cuenta.id).map(({ id, nombre }) => ({ id, nombre })),
+  }));
   const opcionesProductos = opcionesProducto(productos);
   const productosFiltro = parsearFiltroProductos(
     params.productoId,
@@ -86,6 +97,7 @@ export default async function CalendarioPage({
       cuentaNombre: nombresCuentasIdea(idea),
       productoNombre: idea.producto?.nombre ?? null,
       tipo: idea.tipo,
+      reelDePrueba: idea.reelDePrueba,
       estado: idea.estado,
       programadaPara: idea.programadaPara,
       programadaEnIgEl: idea.programadaEnIgEl,
@@ -114,6 +126,7 @@ export default async function CalendarioPage({
     cuentaNombre: nombresCuentasIdea(idea),
     productoNombre: idea.producto?.nombre ?? null,
     tipo: idea.tipo,
+    reelDePrueba: idea.reelDePrueba,
     estado: idea.estado,
     programadaPara: idea.programadaPara,
     programadaEnIgEl: idea.programadaEnIgEl,
@@ -177,6 +190,7 @@ export default async function CalendarioPage({
         hoyClave={claveDiaLocal(new Date())}
         ideasPendientes={ideasPendientesEnCalendario}
         mostrarCuentas={cuentas.length > 1}
+        cuentasParaNueva={cuentasParaNueva}
       />
     </AppShell>
   );
