@@ -1,6 +1,9 @@
 "use client";
 
-import Link from "next/link";
+// La navegación usa <a> (carga completa) a propósito: con <Link> los clicks del
+// sidebar a veces quedaban trabados en el navegador sin llegar al servidor.
+/* eslint-disable @next/next/no-html-link-for-pages */
+
 import { useState } from "react";
 import { cerrarSesion } from "@/lib/auth/actions";
 import { SubmitButton } from "@/components/submit-button";
@@ -29,12 +32,12 @@ export function Sidebar({ active, email }: { active: Seccion; email: string | nu
     >
       <div className="flex items-center justify-between gap-2 px-4 py-4">
         {!colapsado && (
-          <Link
+          <a
             href="/"
             className="bg-gradient-to-r from-indigo-600 to-fuchsia-500 bg-clip-text text-lg font-bold tracking-tight text-transparent"
           >
             enredado
-          </Link>
+          </a>
         )}
         <button
           type="button"
@@ -48,10 +51,9 @@ export function Sidebar({ active, email }: { active: Seccion; email: string | nu
 
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-2 text-sm">
         {NAV.map((item) => (
-          <Link
+          <a
             key={item.href}
             href={item.href}
-            prefetch={false}
             title={colapsado ? item.label : undefined}
             className={
               "flex items-center gap-3 rounded-lg px-3 py-2 transition-colors " +
@@ -64,7 +66,7 @@ export function Sidebar({ active, email }: { active: Seccion; email: string | nu
           >
             <item.icon className="h-5 w-5 shrink-0" />
             {!colapsado && item.label}
-          </Link>
+          </a>
         ))}
       </nav>
 
@@ -74,9 +76,8 @@ export function Sidebar({ active, email }: { active: Seccion; email: string | nu
             {email}
           </p>
         )}
-        <Link
+        <a
           href="/configuracion"
-          prefetch={false}
           title={colapsado ? "Configuración" : undefined}
           className={
             "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors " +
@@ -88,7 +89,7 @@ export function Sidebar({ active, email }: { active: Seccion; email: string | nu
         >
           <IconConfiguracion className="h-5 w-5 shrink-0" />
           {!colapsado && "Configuración"}
-        </Link>
+        </a>
         <form action={cerrarSesion}>
           <SubmitButton
             title={colapsado ? "Cerrar sesión" : undefined}
@@ -115,16 +116,15 @@ export function NavegacionMovil({ active }: { active: Seccion }) {
   return (
     <>
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200 bg-white/90 px-4 py-2.5 backdrop-blur md:hidden">
-        <Link
+        <a
           href="/"
           className="bg-gradient-to-r from-indigo-600 to-fuchsia-500 bg-clip-text text-lg font-bold tracking-tight text-transparent"
         >
           enredado
-        </Link>
+        </a>
         <div className="flex items-center gap-1">
-          <Link
+          <a
             href="/configuracion"
-            prefetch={false}
             aria-label="Configuración"
             className={
               "rounded-full p-2 transition-colors " +
@@ -132,7 +132,7 @@ export function NavegacionMovil({ active }: { active: Seccion }) {
             }
           >
             <IconConfiguracion className="h-5 w-5" />
-          </Link>
+          </a>
           <form action={cerrarSesion}>
             <SubmitButton
               aria-label="Cerrar sesión"
@@ -151,10 +151,9 @@ export function NavegacionMovil({ active }: { active: Seccion }) {
         {NAV.map((item) => {
           const activo = item.seccion === active;
           return (
-            <Link
+            <a
               key={item.href}
               href={item.href}
-              prefetch={false}
               aria-current={activo ? "page" : undefined}
               className={
                 "flex flex-col items-center gap-0.5 py-2 text-[11px] transition-colors " +
@@ -165,7 +164,7 @@ export function NavegacionMovil({ active }: { active: Seccion }) {
                 <item.icon className="h-5 w-5" />
               </span>
               {item.label}
-            </Link>
+            </a>
           );
         })}
       </nav>
