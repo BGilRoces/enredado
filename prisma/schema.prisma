@@ -291,20 +291,32 @@ enum EstadoVideo {
 
 /** Cómo editar los videos de una Cuenta y dónde están sus carpetas en la PC del dueño. */
 model ConfigEdicion {
-  cuentaId      String   @id
-  cuenta        Cuenta   @relation(fields: [cuentaId], references: [id], onDelete: Cascade)
-  // Carpeta de la Cuenta en la PC (Drive de escritorio), p.ej. G:\Mi unidad\Saume.
-  // Adentro: Crudos/{Para editar,Con indicaciones,Subidos} y Exports/{Para revisar,Listos}.
-  rutaLocal     String
-  // Id de la carpeta de la Cuenta en Google Drive: sirve para encontrar el
-  // archivo exportado y mostrarlo en el visor del panel.
-  driveRaizId   String?
+  cuentaId             String   @id
+  cuenta               Cuenta   @relation(fields: [cuentaId], references: [id], onDelete: Cascade)
+  // Cada carpeta que usa el worker, por separado: ruta en la PC (Drive de
+  // escritorio, p.ej. G:\Mi unidad\Saume\Crudos\Para editar) e id en Google Drive.
+  // Los ids de Exports sirven para encontrar el archivo exportado y mostrarlo
+  // en el visor del panel. Las dos de Terminados son opcionales (versiones).
+  rutaParaEditar       String
+  driveParaEditar      String?
+  rutaConIndicaciones  String
+  driveConIndicaciones String?
+  rutaSubidos          String
+  driveSubidos         String?
+  rutaParaRevisar      String
+  driveParaRevisar     String?
+  rutaListos           String
+  driveListos          String?
+  rutaParaVariantes    String?
+  driveParaVariantes   String?
+  rutaProcesados       String?
+  driveProcesados      String?
   // Skill de Claude que aplica el estilo de la marca (ej.: "ad-saume-simple").
-  skill         String
+  skill                String
   // Receta extra de la marca, se suma a la receta base.
-  recetaExtra   String?
-  creadaEn      DateTime @default(now())
-  actualizadaEn DateTime @updatedAt
+  recetaExtra          String?
+  creadaEn             DateTime @default(now())
+  actualizadaEn        DateTime @updatedAt
 }
 
 /**

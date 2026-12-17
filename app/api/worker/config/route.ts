@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { rutasDeConfig } from "@/lib/edicion/carpetas";
 import { rechazarSiNoEsWorker } from "@/lib/edicion/worker-http";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
     cuentas: configs.map((c) => ({
       cuentaId: c.cuentaId,
       nombre: c.cuenta.nombre,
-      rutaLocal: c.rutaLocal,
+      carpetas: rutasDeConfig(c),
       skill: c.skill,
       recetaExtra: c.recetaExtra,
     })),

@@ -3,6 +3,7 @@ import { obtenerCuentaIdPermitida } from "@/lib/auth/cuenta-permitida";
 import { AppShell } from "@/components/app-shell";
 import { VideoEdicionFila } from "@/components/video-edicion-fila";
 import { SubmitButton } from "@/components/submit-button";
+import { CARPETAS_EDICION, campoDrive, campoRuta } from "@/lib/edicion/carpetas";
 import { contar, type EstadoVideo } from "@/lib/edicion/dominio";
 import { guardarConfigEdicion } from "./actions";
 
@@ -112,8 +113,29 @@ export default async function EdicionPage({
             <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-zinc-900">Configuración de {cuenta.nombre}</summary>
             <form action={guardarConfigEdicion} className="flex flex-col gap-3 border-t border-zinc-100 px-4 py-4">
               <input type="hidden" name="cuentaId" value={cuenta.id} />
-              <Campo nombre="rutaLocal" etiqueta="Carpeta de la Cuenta en tu PC" ayuda="Ej.: G:\Mi unidad\Saume. Adentro: Crudos/(Para editar, Con indicaciones, Subidos) y Exports/(Para revisar, Listos)." valor={cuenta.configEdicion?.rutaLocal} />
-              <Campo nombre="driveRaizId" etiqueta="Id de esa carpeta en Google Drive" ayuda="Lo que va después de /folders/ en el link. Sirve para mostrar los videos en el visor." valor={cuenta.configEdicion?.driveRaizId} requerido={false} />
+              <p className="text-xs text-zinc-500">
+                Para cada carpeta: la <b>ruta en tu PC</b> (copiala de la barra de direcciones del Explorador) y su <b>id en Google Drive</b> (lo que va después de <code>/folders/</code> en el link de la carpeta).
+              </p>
+              {CARPETAS_EDICION.map((c) => (
+                <fieldset key={c.clave} className="flex flex-col gap-2 rounded-lg border border-zinc-100 p-3">
+                  <legend className="px-1 text-xs font-semibold text-zinc-800">{c.etiqueta}</legend>
+                  <p className="text-xs text-zinc-500">{c.ayuda}</p>
+                  <Campo
+                    nombre={campoRuta(c.clave)}
+                    etiqueta="Ruta en tu PC"
+                    ayuda="Ej.: G:\Mi unidad\Saume\Crudos\Para editar"
+                    valor={cuenta.configEdicion?.[campoRuta(c.clave)]}
+                    requerido={c.requerida}
+                  />
+                  <Campo
+                    nombre={campoDrive(c.clave)}
+                    etiqueta="Id en Google Drive"
+                    ayuda={c.usaId ? "Hace falta para mostrar los videos en el visor del panel." : "Opcional: por ahora el panel no lo usa."}
+                    valor={cuenta.configEdicion?.[campoDrive(c.clave)]}
+                    requerido={false}
+                  />
+                </fieldset>
+              ))}
               <Campo nombre="skill" etiqueta="Skill de edición de la marca" ayuda="Ej.: ad-saume-simple" valor={cuenta.configEdicion?.skill} />
               <div className="flex flex-col gap-1">
                 <label htmlFor="recetaExtra" className="text-xs font-medium text-zinc-600">Receta extra de la marca (opcional)</label>

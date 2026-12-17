@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { CARPETAS_EDICION, campoDrive, campoRuta, nombreBaseDeVariante } from "@/lib/edicion/carpetas";
 import { asegurarAccesoACuenta } from "@/lib/auth/cuenta-permitida";
 import { admiteInstrucciones, type AccionVideo } from "@/lib/edicion/dominio";
 import { resolverExportEnDrive } from "@/lib/edicion/drive-export";
@@ -54,8 +56,15 @@ export async function buscarExportEnDrive(formData: FormData) {
   const video = await videoConAcceso(String(formData.get("id")));
   if (!video.exportNombre) throw new Error("Este video todavía no tiene un export.");
   const config = await prisma.configEdicion.findUnique({ where: { cuentaId: video.cuentaId } });
-  if (!config?.driveRaizId) throw new Error("Falta la carpeta de Drive de la Cuenta (configurala en Edición).");
-  const fileId = await resolverExportEnDrive(config.driveRaizId, video.exportNombre);
+  const carpetasDrive = [config?.driveParaRevisar, config?.driveListos].filter((id): id is string => !!id);
+  const versionAprobada =
+    video.tipo === "variante" && config?.driveProcesados
+      ? { procesadosId: config.driveProcesados, subcarpeta: nombreBaseDeVariante(video.clave) }
+      : undefined;
+  if (carpetasDrive.length === 0 && !versionAprobada) {
+    throw new Error('Falta el id de Drive de "Exports · Para revisar" (configuralo en Edición).');
+  }
+  const fileId = await resolverExportEnDrive(carpetasDrive, video.exportNombre, versionAprobada);
   if (!fileId) throw new Error("Todavía no está en Drive: esperá a que termine de sincronizar y probá de nuevo.");
   await prisma.videoEdicion.update({ where: { id: video.id }, data: { exportDriveFileId: fileId } });
   revalidar();
@@ -65,11 +74,27 @@ export async function buscarExportEnDrive(formData: FormData) {
 export async function guardarConfigEdicion(formData: FormData) {
   const cuentaId = String(formData.get("cuentaId"));
   await asegurarAccesoACuenta(cuentaId);
-  const rutaLocal = texto(formData, "rutaLocal");
   const skill = texto(formData, "skill");
-  if (!rutaLocal || !skill) throw new Error("Falta la ruta de la carpeta o la skill.");
-  const datos = { rutaLocal, skill, driveRaizId: texto(formData, "driveRaizId"), recetaExtra: texto(formData, "recetaExtra") };
-  await prisma.configEdicion.upsert({ where: { cuentaId }, create: { cuentaId, ...datos }, update: datos });
+  if (!skill) throw new Error("Falta la skill de edición.");
+
+  const carpetas: Record<string, string | null> = {};
+  for (const c of CARPETAS_EDICION) {
+    const ruta = texto(formData, campoRuta(c.clave));
+    if (c.requerida && !ruta) throw new Error(`Falta la ruta de "${c.etiqueta}".`);
+    carpetas[campoRuta(c.clave)] = ruta;
+    carpetas[campoDrive(c.clave)] = texto(formData, campoDrive(c.clave));
+  }
+  // Las dos carpetas de Terminados van juntas: una sola no alcanza para sacar versiones.
+  if (!carpetas.rutaParaVariantes !== !carpetas.rutaProcesados) {
+    throw new Error('"Terminados · Para variantes" y "Terminados · Procesados" se completan las dos o ninguna.');
+  }
+
+  const datos = { skill, recetaExtra: texto(formData, "recetaExtra"), ...carpetas } as Prisma.ConfigEdicionUncheckedUpdateInput;
+  await prisma.configEdicion.upsert({
+    where: { cuentaId },
+    create: { cuentaId, ...datos } as Prisma.ConfigEdicionUncheckedCreateInput,
+    update: datos,
+  });
   revalidar();
 }
 
