@@ -24,6 +24,7 @@ async function decidir(request: NextRequest) {
   }
 
   let supabaseResponse = NextResponse.next({ request });
+  let cabecerasDeSesion: Record<string, string> = {};
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -33,13 +34,18 @@ async function decidir(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
           supabaseResponse = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
+          );
+          // Sin caché para cualquier respuesta que escriba la sesión.
+          cabecerasDeSesion = headers ?? {};
+          Object.entries(cabecerasDeSesion).forEach(([nombre, valor]) =>
+            supabaseResponse.headers.set(nombre, valor)
           );
         },
       },
@@ -50,6 +56,24 @@ async function decidir(request: NextRequest) {
     data: { user },
     error,
   } = await supabase.auth.getUser();
+
+  // Para diagnosticar sesiones que se traban: por qué se rechazó la cookie.
+  // Sin sesión alguna es el caso normal de un visitante, no se loguea.
+  if (error && error.name !== "AuthSessionMissingError") {
+    console.log(`[proxy] sesión rechazada: ${error.name} ${error.status ?? ""} ${error.code ?? ""}`);
+  }
+
+  // Un redirect o un 401 son respuestas nuevas: hay que pasarles las cookies
+  // que Supabase quiso escribir (sesión renovada, o borrado de una muerta con
+  // un código que no está en CODIGOS_SESION_ROTA). Si se pierden, el navegador
+  // sigue mandando la cookie vieja.
+  const conSesion = (respuesta: NextResponse) => {
+    supabaseResponse.cookies.getAll().forEach((cookie) => respuesta.cookies.set(cookie));
+    Object.entries(cabecerasDeSesion).forEach(([nombre, valor]) =>
+      respuesta.headers.set(nombre, valor)
+    );
+    return respuesta;
+  };
 
   // Cookie de sesión rota (el refresh token ya no existe en Supabase Auth,
   // p.ej. por refrescos concurrentes o una sesión revocada): sin esto el
@@ -67,11 +91,11 @@ async function decidir(request: NextRequest) {
 
   switch (decision.action) {
     case "json-401":
-      return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+      return conSesion(NextResponse.json({ error: "No autorizado" }, { status: 401 }));
     case "redirect": {
       const url = request.nextUrl.clone();
       url.pathname = decision.to;
-      return NextResponse.redirect(url);
+      return conSesion(NextResponse.redirect(url));
     }
     case "allow":
       return supabaseResponse;
