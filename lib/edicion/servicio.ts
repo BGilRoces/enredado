@@ -14,8 +14,8 @@ const ESTADOS_DE_TRABAJO: EstadoVideo[] = ["enCola", "rehacer", "aprobado"];
 
 /**
  * Registra lo que el worker vio en Crudos/ y devuelve el trabajo pendiente.
- * Los archivos nuevos nacen en "enCola" (o esperando indicaciones si están en
- * "Con indicaciones"); los que ya estaban no se tocan.
+ * Los crudos nuevos nacen sin editar (esperan el botón "Editar"); los que ya
+ * estaban no se tocan.
  */
 export async function sincronizarCrudos(cuentaId: string, rutas: string[], terminados: string[] = []) {
   const escaneadas = [...agruparCrudos(rutas), ...agruparTerminados(terminados)];
@@ -74,6 +74,14 @@ export async function trabajoPendiente(cuentaId: string) {
       correccion: true,
       exportNombre: true,
     },
+  });
+}
+
+/** Manda a la cola todos los crudos de una Cuenta que todavía esperan el botón "Editar". */
+export async function mandarTodosAEditar(cuentaId: string) {
+  await prisma.videoEdicion.updateMany({
+    where: { cuentaId, estado: "pendienteIndicaciones" },
+    data: { estado: "enCola", error: null },
   });
 }
 

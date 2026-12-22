@@ -5,13 +5,14 @@ import { VideoEdicionFila } from "@/components/video-edicion-fila";
 import { SubmitButton } from "@/components/submit-button";
 import { CARPETAS_EDICION, campoDrive, campoRuta } from "@/lib/edicion/carpetas";
 import { contar, type EstadoVideo } from "@/lib/edicion/dominio";
-import { guardarConfigEdicion } from "./actions";
+import { workerConectado } from "@/lib/edicion/presencia";
+import { editarTodos, guardarConfigEdicion } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 const SECCIONES: { titulo: string; ayuda?: string; estados: EstadoVideo[]; abiertas?: boolean }[] = [
   { titulo: "Para revisar", ayuda: "Editados por Claude, todavía sin confirmar. Mirá cada uno y aprobalo o mandalo a rehacer.", estados: ["paraRevisar"], abiertas: true },
-  { titulo: "Esperando indicaciones", ayuda: "Están en “Con indicaciones”: escribí qué querés y mandalos a editar.", estados: ["pendienteIndicaciones"], abiertas: true },
+  { titulo: "Sin editar", ayuda: "Tocá “Editar todos”, o abrí uno para escribirle instrucciones antes de editarlo.", estados: ["pendienteIndicaciones"], abiertas: true },
   { titulo: "Con problemas", estados: ["error"], abiertas: true },
   { titulo: "En cola y editándose", estados: ["enCola", "editando", "rehacer"] },
   { titulo: "Aprobados y listos", estados: ["aprobado", "listo"] },
@@ -41,6 +42,7 @@ export default async function EdicionPage({
       })
     : [];
   const contadores = contar(videos.map((v) => v.estado));
+  const pcConectada = workerConectado();
 
   return (
     <AppShell active="edicion" ancho="completo">
@@ -85,6 +87,13 @@ export default async function EdicionPage({
             </p>
           )}
 
+          <p className={`flex items-center gap-2 text-xs ${pcConectada ? "text-emerald-700" : "text-amber-700"}`}>
+            <span className={`h-2 w-2 shrink-0 rounded-full ${pcConectada ? "bg-emerald-500" : "bg-amber-500"}`} aria-hidden="true" />
+            {pcConectada
+              ? "Tu PC está conectada: lo que mandes a editar arranca en unos segundos."
+              : "Tu PC no está conectada: lo que mandes a editar queda en cola hasta que se prenda."}
+          </p>
+
           {videos.length === 0 && cuenta.configEdicion && (
             <p className="text-sm text-zinc-500">
               No hay videos. Dejá un crudo en <code>Crudos/Para editar</code> (o una carpeta: todos sus archivos se juntan en un solo video), o un video ya terminado en <code>Terminados/Para variantes</code> para que le saque versiones. Aparece acá en un minuto.
@@ -96,9 +105,19 @@ export default async function EdicionPage({
             if (lista.length === 0) return null;
             return (
               <section key={seccion.titulo} className="flex flex-col gap-2">
-                <h2 className="text-sm font-semibold text-zinc-900">
-                  {seccion.titulo} <span className="font-normal text-zinc-400">({lista.length})</span>
-                </h2>
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-sm font-semibold text-zinc-900">
+                    {seccion.titulo} <span className="font-normal text-zinc-400">({lista.length})</span>
+                  </h2>
+                  {seccion.estados.includes("pendienteIndicaciones") && (
+                    <form action={editarTodos}>
+                      <input type="hidden" name="cuentaId" value={cuenta.id} />
+                      <SubmitButton className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-60" pendingText="Enviando…">
+                        Editar todos
+                      </SubmitButton>
+                    </form>
+                  )}
+                </div>
                 {seccion.ayuda && <p className="text-xs text-zinc-500">{seccion.ayuda}</p>}
                 <ul className="flex flex-col gap-2">
                   {lista.map((v) => (

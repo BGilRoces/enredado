@@ -6,8 +6,8 @@ import type { ConfigEdicion } from "@prisma/client";
  * de ConfigEdicion (ruta<Clave> / drive<Clave>).
  */
 export const CARPETAS_EDICION = [
-  { clave: "ParaEditar", etiqueta: "Crudos · Para editar", ayuda: "Lo que dejás acá se edita solo. Una subcarpeta cuenta como UN video.", requerida: true, usaId: false },
-  { clave: "ConIndicaciones", etiqueta: "Crudos · Con indicaciones", ayuda: "Lo que dejás acá espera que escribas instrucciones en el panel antes de editarse.", requerida: true, usaId: false },
+  { clave: "ParaEditar", etiqueta: "Crudos · Para editar", ayuda: "Lo que dejás acá aparece en el panel y se edita cuando tocás Editar. Una subcarpeta cuenta como UN video.", requerida: true, usaId: false },
+  { clave: "ConIndicaciones", etiqueta: "Crudos · Con indicaciones", ayuda: "Igual que la anterior; sirve para separar lo que querés editar con instrucciones.", requerida: true, usaId: false },
   { clave: "Subidos", etiqueta: "Crudos · Subidos", ayuda: "Acá se guardan los crudos cuya edición ya aprobaste. No dejes nada a mano: los mueve el worker al aprobar.", requerida: true, usaId: false },
   { clave: "ParaRevisar", etiqueta: "Exports · Para revisar", ayuda: "Acá deja el worker los videos editados, sin confirmar.", requerida: true, usaId: true },
   { clave: "Listos", etiqueta: "Exports · Listos", ayuda: "Acá pasan los videos aprobados, listos para programar en Instagram.", requerida: true, usaId: true },

@@ -31,7 +31,7 @@ export type AccionVideo =
   | "descartar";
 
 const TRANSICIONES: Record<EstadoVideo, Partial<Record<AccionVideo, EstadoVideo>>> = {
-  // Está en "Con indicaciones": espera que se le escriban las instrucciones.
+  // Recién detectado: espera que el dueño toque "Editar" (antes puede escribirle instrucciones).
   pendienteIndicaciones: { mandarAEditar: "enCola", descartar: "descartado" },
   enCola: { empezar: "editando", descartar: "descartado" },
   editando: { terminar: "paraRevisar", variantesListas: "listo", fallar: "error" },
@@ -62,9 +62,9 @@ export function estaActivo(estado: EstadoVideo): boolean {
 
 // ─── Crudos ────────────────────────────────────────────────────────────────
 
-/** Carpetas de Crudos que el worker mira, y el estado con el que nace un video de cada una. */
+/** Carpetas de Crudos que el worker mira, y el estado con el que nace un video de cada una. Ninguna se edita sola. */
 export const CARPETAS_CRUDOS: Record<string, EstadoVideo> = {
-  "Para editar": "enCola",
+  "Para editar": "pendienteIndicaciones",
   "Con indicaciones": "pendienteIndicaciones",
 };
 

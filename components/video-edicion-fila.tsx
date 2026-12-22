@@ -5,7 +5,7 @@ import { urlVisorDrive } from "@/lib/edicion/drive-export";
 import { admiteInstrucciones } from "@/lib/edicion/dominio";
 
 const ETIQUETAS: Record<EstadoVideo, string> = {
-  pendienteIndicaciones: "Esperando indicaciones",
+  pendienteIndicaciones: "Sin editar",
   enCola: "En cola",
   editando: "Editando…",
   paraRevisar: "Para revisar",
@@ -37,6 +37,7 @@ export function VideoEdicionFila({ video, abierto = false }: { video: VideoEdici
   // Un video terminado o una de sus versiones no se edita: no tiene instrucciones ni corrección.
   const esEdicion = video.tipo === "edicion";
   const puedeEscribir = esEdicion && admiteInstrucciones(video.estado);
+  const sinEditar = video.estado === "pendienteIndicaciones";
 
   return (
     <li className="rounded-xl border border-zinc-200 bg-white">
@@ -92,8 +93,10 @@ export function VideoEdicionFila({ video, abierto = false }: { video: VideoEdici
           )}
 
           {puedeEscribir && (
-            <form action={guardarInstrucciones} className="flex flex-col gap-2">
+            // Sin editar: el botón principal manda a editar con lo que esté escrito, sin guardar antes.
+            <form action={sinEditar ? accionVideo : guardarInstrucciones} className="flex flex-col gap-2">
               <input type="hidden" name="id" value={video.id} />
+              {sinEditar && <input type="hidden" name="accion" value="mandarAEditar" />}
               <label className="text-xs font-medium text-zinc-600" htmlFor={`instr-${video.id}`}>
                 Instrucciones para este video
               </label>
@@ -105,8 +108,13 @@ export function VideoEdicionFila({ video, abierto = false }: { video: VideoEdici
                 placeholder="Vacío = receta de siempre (cortar silencios y errores, color suave, subtítulos de la marca)."
                 className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
               />
-              <div>
-                <SubmitButton className={BOTON_SECUNDARIO} pendingText="Guardando…">
+              <div className="flex flex-wrap gap-2">
+                {sinEditar && (
+                  <SubmitButton className={BOTON_PRIMARIO} pendingText="Enviando…">
+                    Editar
+                  </SubmitButton>
+                )}
+                <SubmitButton formAction={sinEditar ? guardarInstrucciones : undefined} className={BOTON_SECUNDARIO} pendingText="Guardando…">
                   Guardar instrucciones
                 </SubmitButton>
               </div>
@@ -114,9 +122,6 @@ export function VideoEdicionFila({ video, abierto = false }: { video: VideoEdici
           )}
 
           <div className="flex flex-wrap items-start gap-2">
-            {video.estado === "pendienteIndicaciones" && (
-              <AccionForm id={video.id} accion="mandarAEditar" etiqueta="Mandar a editar" primario />
-            )}
             {video.estado === "paraRevisar" && <AccionForm id={video.id} accion="aprobar" etiqueta="Aprobar: listo para subir" primario />}
             {video.estado === "error" && <AccionForm id={video.id} accion="reintentar" etiqueta="Reintentar" primario />}
             {["pendienteIndicaciones", "enCola", "paraRevisar", "rehacer", "error"].includes(video.estado) && (

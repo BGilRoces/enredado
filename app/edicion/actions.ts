@@ -8,7 +8,7 @@ import { CARPETAS_EDICION, campoDrive, campoRuta, nombreBaseDeVariante } from "@
 import { asegurarAccesoACuenta } from "@/lib/auth/cuenta-permitida";
 import { admiteInstrucciones, type AccionVideo } from "@/lib/edicion/dominio";
 import { resolverExportEnDrive } from "@/lib/edicion/drive-export";
-import { aplicarAccion } from "@/lib/edicion/servicio";
+import { aplicarAccion, mandarTodosAEditar } from "@/lib/edicion/servicio";
 import { crearIdea, marcarEnDrive } from "@/app/ideas/actions";
 
 function revalidar() {
@@ -48,6 +48,14 @@ export async function accionVideo(formData: FormData) {
   const instrucciones = formData.has("instrucciones") ? texto(formData, "instrucciones") : undefined;
   const correccion = accion === "rehacer" ? texto(formData, "correccion") : undefined;
   await aplicarAccion(video.id, accion, { instrucciones, correccion });
+  revalidar();
+}
+
+/** El botón "Editar todos": manda a la cola todo lo que está sin editar en una Cuenta. */
+export async function editarTodos(formData: FormData) {
+  const cuentaId = String(formData.get("cuentaId"));
+  await asegurarAccesoACuenta(cuentaId);
+  await mandarTodosAEditar(cuentaId);
   revalidar();
 }
 

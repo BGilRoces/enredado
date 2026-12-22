@@ -40,18 +40,18 @@ describe("agruparCrudos", () => {
       "Para editar/dia1/extra/clip3.mov",
     ]);
     expect(r).toHaveLength(1);
-    expect(r[0]).toMatchObject({ clave: "Para editar/dia1", nombre: "dia1", esCarpeta: true, estadoInicial: "enCola" });
+    expect(r[0]).toMatchObject({ clave: "Para editar/dia1", nombre: "dia1", esCarpeta: true, estadoInicial: "pendienteIndicaciones" });
     expect(r[0].archivos).toEqual([
       "Para editar/dia1/clip2.mp4",
       "Para editar/dia1/clip10.mp4",
       "Para editar/dia1/extra/clip3.mov",
     ]);
   });
-  it("un archivo suelto es un video; Con indicaciones nace esperando instrucciones", () => {
+  it("un archivo suelto es un video; ninguno se edita solo", () => {
     const r = agruparCrudos(["Para editar/a.mp4", "Con indicaciones\\b.MOV"]);
     expect(r.map((u) => [u.clave, u.estadoInicial, u.esCarpeta])).toEqual([
       ["Con indicaciones/b.MOV", "pendienteIndicaciones", false],
-      ["Para editar/a.mp4", "enCola", false],
+      ["Para editar/a.mp4", "pendienteIndicaciones", false],
     ]);
     expect(r[0].nombre).toBe("b");
   });
