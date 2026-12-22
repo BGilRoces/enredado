@@ -6,15 +6,11 @@ import { mensajeDeError } from "@/lib/mensaje-de-error";
 import { crearIdea } from "../actions";
 import { AppShell } from "@/components/app-shell";
 import { SelectorCuentaProducto } from "@/components/selector-cuenta-producto";
+import { SelectorTipoIdea } from "@/components/selector-tipo-idea";
 import { SubmitButton } from "@/components/submit-button";
+import { desdeHoraLocal } from "@/lib/zona-horaria";
 
 export const dynamic = "force-dynamic";
-
-const TIPOS: { value: TipoPublicacion; label: string }[] = [
-  { value: TipoPublicacion.post, label: "Post" },
-  { value: TipoPublicacion.historia, label: "Historia" },
-  { value: TipoPublicacion.reel, label: "Reel" },
-];
 
 const INPUT_CLASS =
   "rounded-lg border border-zinc-300 p-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
@@ -37,6 +33,7 @@ export default async function NuevaIdeaPage({
     // El redirect de éxito queda fuera del try/catch a propósito (ver
     // app/ideas/[id]/page.tsx): redirect() tira una excepción especial que
     // un catch genérico atraparía como si fuera un error real.
+    const programadaPara = String(formData.get("programadaPara") ?? "");
     try {
       await crearIdea({
         cuentaId: String(formData.get("cuentaId") ?? ""),
@@ -48,6 +45,8 @@ export default async function NuevaIdeaPage({
         guion: String(formData.get("guion") ?? ""),
         linkReferencia1: String(formData.get("linkReferencia1") ?? ""),
         linkReferencia2: String(formData.get("linkReferencia2") ?? ""),
+        programadaPara: programadaPara ? desdeHoraLocal(programadaPara) : undefined,
+        reelDePrueba: formData.get("reelDePrueba") === "on",
       });
     } catch (err) {
       redirect(`/ideas/nueva?error=${encodeURIComponent(mensajeDeError(err))}`);
@@ -74,14 +73,12 @@ export default async function NuevaIdeaPage({
         <form action={crear} className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap gap-2">
             <SelectorCuentaProducto cuentas={cuentas} />
-            <select name="tipo" defaultValue={TipoPublicacion.post} className={INPUT_CLASS}>
-              {TIPOS.map((tipo) => (
-                <option key={tipo.value} value={tipo.value}>
-                  {tipo.label}
-                </option>
-              ))}
-            </select>
+            <SelectorTipoIdea />
           </div>
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-500">
+            Fecha y hora (opcional, hora de Argentina)
+            <input type="datetime-local" name="programadaPara" className={`${INPUT_CLASS} text-zinc-900`} />
+          </label>
           <input name="titulo" required placeholder="Título" className={INPUT_CLASS} />
           <textarea
             name="descripcion"
